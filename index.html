@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Whole Story</title>
+<meta name="theme-color" content="#2C4A8A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Whole Story">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF0F3;--surface:#F8F9FB;--ink:#1C2430;--muted:#5A6676;--line:#C9D1DB;
+  --lapis:#2C4A8A;--gold:#A27616;--gold-soft:#EADBB6;
+  color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121821;--surface:#1A222D;--ink:#E3E8EF;--muted:#9AA6B5;--line:#2E3A4A;
+    --lapis:#8EA9E3;--gold:#D9AE55;--gold-soft:#3A3120;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121821;--surface:#1A222D;--ink:#E3E8EF;--muted:#9AA6B5;--line:#2E3A4A;
+  --lapis:#8EA9E3;--gold:#D9AE55;--gold-soft:#3A3120;color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 150px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Literata,Georgia,"Times New Roman",serif;font-size:17px;line-height:1.6}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+a{color:var(--lapis)}
+:focus-visible{outline:2px solid var(--lapis);outline-offset:2px}
+
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:12px;padding-top:12px;flex-wrap:wrap}
+.bar h1{font-size:1.05rem;margin:0;font-weight:700;flex:1;min-width:140px}
+select,input[type=search],button{font:inherit;font-size:.9rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}
+button.primary{background:var(--lapis);color:var(--bg);border-color:var(--lapis);font-weight:600}
+.prog{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--muted);padding:10px 0 6px}
+.track{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--gold);transition:width .3s}
+.eras{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.eras::-webkit-scrollbar{display:none}
+.eras a{flex:none;font-size:.82rem;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:3px 11px;background:var(--surface)}
+
+.intro{padding:40px 0 8px}
+.intro h2{font-size:clamp(2rem,7vw,3rem);line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+.intro p{color:var(--muted);margin:0 0 12px;max-width:60ch}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 0}
+.tools input{flex:1;min-width:180px}
+
+.era{padding-top:36px}
+.era h3{font-size:1.6rem;margin:0;line-height:1.2}
+.era .span{color:var(--muted);font-size:.9rem;margin:2px 0 14px}
+ol.line{list-style:none;margin:0;padding:0 0 0 22px;border-left:2px solid var(--line);margin-left:7px}
+.ev{position:relative;margin:0 0 10px}
+.node{position:absolute;left:-31px;top:17px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:2px solid var(--lapis)}
+.ev.part .node{background:linear-gradient(90deg,var(--gold) 50%,var(--bg) 50%);border-color:var(--gold)}
+.ev.done .node{background:var(--gold);border-color:var(--gold)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:2px 12px}
+summary::-webkit-details-marker{display:none}
+summary .t{font-weight:600;font-size:1.05rem}
+summary .c{font-size:.8rem;color:var(--muted);align-self:center;white-space:nowrap}
+summary .s{grid-column:1/-1;color:var(--muted);font-size:.92rem}
+details[open] summary{border-bottom:1px solid var(--line)}
+.body{padding:10px 14px 14px}
+.body h4{font-size:.9rem;margin:8px 0 4px;color:var(--muted);font-weight:600}
+.body ul{list-style:none;margin:0;padding:0}
+.p{display:flex;align-items:center;gap:10px;padding:5px 0}
+.p input{width:20px;height:20px;accent-color:var(--gold);flex:none;margin:0}
+.p .ref{font:inherit;color:var(--lapis);background:none;border:0;padding:4px 0;text-align:left;cursor:pointer;min-height:32px}
+.p .ref:hover{text-decoration:underline}
+.p.read .ref{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--gold)}
+.main .p .ref{font-weight:600}
+.empty{color:var(--muted);padding:20px 0}
+footer{color:var(--muted);font-size:.85rem;padding:40px 0 60px}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+.reader{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.rbar{display:flex;align-items:center;gap:10px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--bg)}
+.rt{flex:1;min-width:0}
+.rt h2{font-size:1.15rem;margin:0;line-height:1.2;overflow-wrap:anywhere}
+.rt span{font-size:.8rem;color:var(--muted)}
+.rbar button{flex:none;min-height:40px}
+button.isread{background:var(--gold-soft);border-color:var(--gold);color:var(--ink)}
+.rscroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.rwrap{max-width:680px;margin:0 auto;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(60px + env(safe-area-inset-bottom,0px))}
+.hint{font-size:.88rem;color:var(--muted);margin:0 0 12px}
+.rtools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.rtools a{font-size:.9rem}
+.rtext{font-size:1.12rem;line-height:1.85}
+.rtext h3{font-size:1rem;color:var(--muted);margin:22px 0 6px;font-weight:600}
+.v{margin:0 0 6px}
+.vn{font:600 .72rem/1 Literata,Georgia,serif;color:var(--lapis);background:none;border:0;padding:4px 4px 4px 0;vertical-align:super;cursor:pointer;min-width:22px;text-align:left}
+.vn.on{color:var(--gold)}
+.w{cursor:pointer;border-radius:3px}
+.w:hover{background:var(--gold-soft)}
+.w.on{background:var(--gold-soft);box-shadow:0 0 0 2px var(--gold-soft)}
+.v.on{background:color-mix(in srgb,var(--gold-soft) 45%,transparent);border-radius:4px}
+.loading{color:var(--muted);font-style:italic}
+.rnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+.rnav span{font-size:.85rem;color:var(--muted);text-align:center}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:72%;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:0 max(18px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet>*{max-width:680px;margin-left:auto;margin-right:auto}
+.shead{position:sticky;top:0;background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 8px}
+.shead strong{font-size:1rem}
+.orig{font-size:2.1rem;line-height:1.2;margin:4px 0 2px;font-weight:600;color:var(--lapis)}
+.tl{color:var(--muted);margin:0 0 10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chip{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--bg)}
+#sBody h4{font-size:.85rem;color:var(--muted);margin:12px 0 2px;font-weight:600}
+#sBody p{margin:0 0 10px}
+.snote{font-size:.78rem;color:var(--muted);margin-top:8px}
+body.lock{overflow:hidden}
+[hidden]{display:none!important}
+.add{font-style:italic}
+.ptitle{font-style:italic;color:var(--muted);margin:0 0 12px}
+#sBody hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.outline{margin:0 0 8px;padding-left:18px}
+.outline li{margin:0 0 4px}
+.outline .rg{color:var(--muted);font-size:.85rem;white-space:nowrap}
+.ask{margin:14px 0 4px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.ask button{min-height:40px}
+.bsearch{padding:12px 0 0}
+.bsearch #bsGo{width:100%;min-height:44px;text-align:left}
+#bsInfo{color:var(--muted);margin:10px 0}
+.bsb{font-size:.95rem;margin:18px 0 6px;color:var(--ink)}
+.hit{display:block;width:100%;text-align:left;font-size:.95rem;line-height:1.5;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 6px}
+.hit .hr{font-weight:600;color:var(--lapis);white-space:nowrap}
+.hit mark{background:var(--gold-soft);color:inherit;border-radius:2px}
+.more{width:100%;min-height:44px;margin-top:6px}
+.offline{font-size:.85rem;color:var(--muted);margin:12px 0 0;min-height:1.2em}
+footer ul{padding-left:18px;margin:6px 0 12px}
+footer li{margin:0 0 4px}
+@media (max-width:480px){.bar label{display:none}.rtools button{flex:1 1 auto}.rbar{gap:6px}.rbar button{padding:6px 8px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <h1>The Whole Story</h1>
+      <label for="tr" style="font-size:.85rem;color:var(--muted)">Compare in</label>
+      <select id="tr">
+        <option>NIV</option><option>ESV</option><option>NLT</option><option>KJV</option>
+        <option>NKJV</option><option>CSB</option><option>NASB</option>
+      </select>
+    </div>
+    <div class="prog"><div class="track"><div class="fill" id="fill"></div></div><span id="ptext">0 of 0 read</span></div>
+    <nav class="eras" id="eras" aria-label="Jump to a part of the story"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h2>From creation to new creation</h2>
+    <p>Read the Bible in the order its story happens. At each event, you’ll find the main account first, then every other passage that tells, sings, or explains the same moment.</p>
+    <p>Tap a passage to read it right here, in the King James Version or the Berean Standard Bible. While reading, tap any word to see the Hebrew or Greek behind it, or tap a verse number for Matthew Henry’s commentary. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
+    <div class="tools">
+      <button class="primary" id="cont">Continue reading</button>
+      <input type="search" id="q" placeholder="Find an event, or search every verse" aria-label="Find an event, or search every verse">
+    </div>
+    <p class="offline" id="off" aria-live="polite"></p>
+  </section>
+  <div id="story"></div>
+  <p class="empty" id="none" hidden>No events match that search. Try a book name like “Isaiah” or an event like “flood.”</p>
+  <section id="bs" class="bsearch" hidden aria-live="polite"><button id="bsGo" class="primary"></button><p id="bsInfo"></p><div id="bsRes"></div></section>
+  <footer><p>Built-in sources, all public domain:</p><ul><li><b>King James Version</b> with Strong’s numbers: eBible.org “eng-kjv2006” edition. Public domain.</li><li><b>Berean Standard Bible</b>: BereanBible.com. Dedicated to the public domain in 2023.</li><li><b>Strong’s Hebrew and Greek dictionaries</b> (James Strong, 1890): Open Scriptures, github.com/openscriptures/strongs. Public domain.</li><li><b>Matthew Henry’s Concise Commentary</b> (1706): CrossWire SWORD module MHCC, from CCEL.org. Public domain.</li></ul><p>“Ask Claude for more” answers are written by Claude, so check them against a trusted study Bible. The “Open in” links go to Bible Gateway. Your progress is saved on this device only.</p></footer>
+</main>
+
+<div id="reader" class="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rTitle">
+  <div class="rbar">
+    <button id="rBack" aria-label="Back to the timeline">‹ Back</button>
+    <div class="rt"><h2 id="rTitle"></h2><span id="rSub"></span></div>
+    <button id="rDone" class="primary">Mark read</button>
+  </div>
+  <div class="rscroll" id="rScroll"><div class="rwrap">
+    <p class="hint" id="rHint"></p>
+    <div class="rtools"><button id="rExplain">Explain this chapter</button><button id="rVer">Switch to BSB</button><a id="rExt" target="_blank" rel="noopener"></a></div>
+    <div id="rText" class="rtext"></div>
+    <div class="rnav"><button id="rPrev">‹ Previous</button><span id="rPos"></span><button id="rNext">Next ›</button></div>
+  </div></div>
+</div>
+<div id="sheet" class="sheet" hidden role="dialog" aria-labelledby="sTitle">
+  <div class="shead"><strong id="sTitle"></strong><button id="sClose" aria-label="Close">✕</button></div>
+  <div id="sBody"></div>
+  <p class="snote" id="sNote"></p>
+</div>
+
+<script>
+const E=(t,s,m,a)=>({t,s,m,a});
+const ERAS=[
+{n:"Beginnings",y:"Creation to Babel",e:[
+E("Creation","God makes the heavens, the earth, and humanity.",["Genesis 1–2"],["Job 26:7–14","Job 38:4–11","Psalm 8","Psalm 19:1–6","Psalm 33:6–9","Psalm 104","Psalm 136:1–9","Psalm 148","Proverbs 3:19–20","Proverbs 8:22–31","Isaiah 40:12","Isaiah 40:21–22","Isaiah 40:25–28","Isaiah 42:5","Isaiah 45:12","Isaiah 45:18","Jeremiah 10:12–13","Jeremiah 32:17","Amos 4:13","Nehemiah 9:6","Matthew 19:4–6","John 1:1–5","Acts 17:24–26","Romans 1:20","Colossians 1:15–17","Hebrews 1:1–3","Hebrews 11:3","Revelation 4:11"]),
+E("The fall","Sin enters the world in the garden.",["Genesis 3"],["Romans 5:12–21","Romans 8:19–22","1 Corinthians 15:21–22","2 Corinthians 11:3","1 Timothy 2:13–14","Revelation 12:9","Revelation 22:1–5"]),
+E("Cain and Abel","The first brothers and the first murder.",["Genesis 4"],["Matthew 23:35","Hebrews 11:4","Hebrews 12:24","1 John 3:11–12","Jude 1:11"]),
+E("Adam to Noah","The generations before the flood, and Enoch who walked with God.",["Genesis 5"],["1 Chronicles 1:1–4","Luke 3:36–38","Hebrews 11:5–6","Jude 1:14–15"]),
+E("The flood","God judges the earth and saves Noah’s family.",["Genesis 6–9"],["Psalm 29:10","Isaiah 54:9","Ezekiel 14:14","Matthew 24:37–39","Luke 17:26–27","Hebrews 11:7","1 Peter 3:18–22","2 Peter 2:5","2 Peter 3:3–7"]),
+E("The nations and Babel","Humanity spreads out and languages are confused.",["Genesis 10–11"],["1 Chronicles 1:5–27","Zephaniah 3:9","Acts 2:1–11","Acts 17:26"]),
+E("Job","A righteous man suffers and meets God in the storm. Many place Job in this era.",["Job 1–42"],["Ezekiel 14:14","James 5:11"])
+]},
+{n:"The patriarchs",y:"Abraham to Joseph",e:[
+E("The call of Abram","God calls Abram to leave home; Melchizedek blesses him.",["Genesis 12–14"],["Joshua 24:2–3","Nehemiah 9:7–8","Psalm 110:4","Acts 7:2–5","Galatians 3:6–9","Hebrews 7:1–10","Hebrews 11:8–10"]),
+E("The covenant with Abraham","God promises a son and seals the covenant.",["Genesis 15–17"],["Psalm 105:8–11","Acts 7:8","Romans 4:1–3","Romans 4:16–22","Galatians 3:15–18","Galatians 4:21–31","Hebrews 6:13–20"]),
+E("Sodom and Gomorrah","Abraham pleads for the city; Lot is rescued.",["Genesis 18–19"],["Ezekiel 16:49–50","Matthew 10:15","Luke 17:28–32","Hebrews 13:2","2 Peter 2:6–9","Jude 1:7"]),
+E("Isaac born and Abraham tested","The promised son, and the test on the mountain.",["Genesis 20–23"],["Romans 9:7–9","Galatians 4:28–30","Hebrews 11:17–19","James 2:21–24"]),
+E("Isaac, Rebekah, Jacob, and Esau","A bride for Isaac and the struggle of twin brothers.",["Genesis 24–27"],["Obadiah 1:10–12","Malachi 1:2–3","Romans 9:10–13","Hebrews 11:20","Hebrews 12:16–17"]),
+E("Jacob’s journeys","Jacob’s ladder, his family, and wrestling with God.",["Genesis 28–36"],["Hosea 12:3–6","John 1:51"]),
+E("Joseph","Sold by his brothers, raised up in Egypt.",["Genesis 37–45"],["Psalm 105:16–22","Acts 7:9–14"]),
+E("Israel settles in Egypt","Jacob’s family moves to Egypt; Jacob blesses his sons.",["Genesis 46–50"],["Exodus 13:19","Joshua 24:32","Acts 7:15–16","Hebrews 11:21–22","Revelation 5:5"])
+]},
+{n:"Exodus and wilderness",y:"Moses",e:[
+E("Slavery and the call of Moses","Israel is enslaved; God speaks from the burning bush.",["Exodus 1–4"],["Matthew 22:31–32","Mark 12:26","Acts 7:17–35","Hebrews 11:23–27"]),
+E("The plagues and the Passover","God strikes Egypt and passes over Israel.",["Exodus 5–12"],["Psalm 78:42–51","Psalm 105:26–38","John 1:29","John 19:36","Romans 9:17–18","1 Corinthians 5:7–8","Revelation 16:2–4","Revelation 16:10"]),
+E("Crossing the Red Sea","God parts the sea and Israel sings.",["Exodus 13–15"],["Psalm 77:16–20","Psalm 106:7–12","Psalm 114","Isaiah 51:9–11","Isaiah 63:11–14","1 Corinthians 10:1–2","Hebrews 11:29","Revelation 15:2–4"]),
+E("Manna and water from the rock","God feeds and waters Israel in the desert.",["Exodus 16–18"],["Numbers 11:4–9","Deuteronomy 8:2–3","Nehemiah 9:15","Psalm 78:12–31","Matthew 4:4","John 6:30–51","1 Corinthians 10:3–4"]),
+E("Mount Sinai and the Law","The Ten Commandments and the covenant.",["Exodus 19–24"],["Deuteronomy 4:9–14","Deuteronomy 5:1–22","Nehemiah 9:13–14","Psalm 68:7–8","Matthew 5:17–20","Galatians 3:19–24","Hebrews 12:18–24"]),
+E("The tabernacle","God’s dwelling place among his people.",["Exodus 25–31","Exodus 35–40"],["John 1:14","Acts 7:44","Hebrews 8:1–6","Hebrews 9:1–5","Hebrews 9:11–12","Hebrews 9:23–24","Revelation 21:3"]),
+E("The golden calf","Israel’s idolatry and Moses’ intercession.",["Exodus 32–34"],["Deuteronomy 9:7–21","Psalm 106:19–23","Acts 7:38–41","1 Corinthians 10:6–7","2 Corinthians 3:7–18"]),
+E("Laws of holiness and sacrifice","Offerings, priests, and the Day of Atonement.",["Leviticus 1–27"],["Matthew 22:37–40","Hebrews 9:6–7","Hebrews 9:11–14","Hebrews 10:1–4","Hebrews 10:11–14","Hebrews 13:11–12","1 Peter 1:15–16"]),
+E("Leaving Sinai","Israel is counted and sets out.",["Numbers 1–10"],["Psalm 68:1"]),
+E("Rebellion and forty years","Israel refuses to enter the land.",["Numbers 11–14"],["Deuteronomy 1:19–46","Psalm 95:7–11","Psalm 106:24–27","1 Corinthians 10:5–10","Hebrews 3:16–19"]),
+E("Wilderness years","Korah, the bronze serpent, and Balaam.",["Numbers 15–25"],["2 Kings 18:4","Psalm 106:16–18","Psalm 106:28–31","Micah 6:5","John 3:14–15","1 Corinthians 10:8–9","2 Peter 2:15–16","Jude 1:11","Revelation 2:14"]),
+E("Preparing to enter the land","A new generation is counted; cities of refuge are set.",["Numbers 26–36"],["Deuteronomy 19:1–13","Joshua 20"]),
+E("Moses’ farewell","Moses retells the journey and the Law, then dies.",["Deuteronomy 1–34"],["Psalm 90","Matthew 4:4","Matthew 4:7","Matthew 4:10","Acts 3:22–23","Hebrews 3:5","Jude 1:9"])
+]},
+{n:"The promised land",y:"Joshua to Ruth",e:[
+E("Jericho and the conquest","Israel crosses the Jordan and takes the land.",["Joshua 1–12"],["Psalm 44:1–3","Habakkuk 3:11","Matthew 1:5","Acts 7:45","Hebrews 11:30–31","James 2:25"]),
+E("Dividing the land","The tribes receive their inheritance; Joshua’s farewell.",["Joshua 13–24"],["Nehemiah 9:22–25","Acts 13:19","Hebrews 4:8"]),
+E("The judges","Cycles of sin and rescue: Deborah, Gideon, Samson.",["Judges 1–21"],["1 Samuel 12:9–11","Psalm 83:9–12","Psalm 106:34–46","Acts 13:20","Hebrews 11:32–34"]),
+E("Ruth","A Moabite widow’s loyalty and a kinsman redeemer.",["Ruth 1–4"],["Leviticus 25:25","Deuteronomy 25:5–10","Matthew 1:5–6","Luke 3:31–32"])
+]},
+{n:"The kingdom",y:"Samuel, Saul, David, Solomon",e:[
+E("Samuel","Hannah’s prayer and the boy who hears God.",["1 Samuel 1–7"],["Psalm 78:56–64","Psalm 99:6","Jeremiah 15:1","Luke 1:46–55","Acts 3:24","Hebrews 11:32"]),
+E("Saul, the first king","Israel asks for a king; Saul rises and falls.",["1 Samuel 8–15"],["1 Chronicles 10:13–14","Hosea 13:10–11","Acts 13:21–22"]),
+E("David and Goliath, and David on the run","David is anointed, defeats Goliath, and flees Saul.",["1 Samuel 16–31"],["1 Chronicles 10","Psalm 18","Psalm 34","Psalm 52","Psalm 54","Psalm 56","Psalm 57","Psalm 59","Psalm 142","Matthew 12:3–4"]),
+E("David becomes king","David is crowned and takes Jerusalem.",["2 Samuel 1–5"],["1 Chronicles 3:1–9","1 Chronicles 11:1–9","1 Chronicles 12","1 Chronicles 14:1–7"]),
+E("The ark comes to Jerusalem","David dances before the Lord.",["2 Samuel 6"],["1 Chronicles 13","1 Chronicles 15–16","Psalm 24","Psalm 68:24–27","Psalm 96","Psalm 105:1–15","Psalm 132:1–10"]),
+E("God’s covenant with David","An eternal throne promised to David’s son.",["2 Samuel 7"],["1 Chronicles 17","Psalm 89:3–4","Psalm 89:19–37","Psalm 132:11–12","Isaiah 9:6–7","Luke 1:30–33","Acts 2:29–31","Acts 13:22–23"]),
+E("David’s victories","David’s wars and his kindness to Mephibosheth.",["2 Samuel 8–10"],["1 Chronicles 18–19","Psalm 20","Psalm 21","Psalm 60"]),
+E("David and Bathsheba","David’s sin, Nathan’s rebuke, and repentance.",["2 Samuel 11–12"],["1 Chronicles 20:1–3","Psalm 32","Psalm 51","Matthew 1:6"]),
+E("Absalom’s rebellion","David’s son turns against him.",["2 Samuel 13–20"],["Psalm 3","Psalm 63"]),
+E("David’s last years","David’s song, his mighty men, and preparing for the temple.",["2 Samuel 21–24"],["1 Chronicles 11:10–47","1 Chronicles 21","1 Chronicles 22–29","Psalm 18","Psalm 30"]),
+E("Solomon becomes king","Solomon asks God for wisdom.",["1 Kings 1–4"],["1 Chronicles 29:20–30","2 Chronicles 1","Psalm 72","Matthew 6:28–29","Matthew 12:42"]),
+E("The temple is built","Solomon builds and dedicates the temple.",["1 Kings 5–8"],["2 Chronicles 2–7","Psalm 127","Isaiah 66:1","Acts 7:46–50"]),
+E("Solomon’s wisdom","The wisdom books linked to Solomon.",["Proverbs 1–31","Ecclesiastes 1–12","Song of Songs 1–8"],["1 Kings 4:29–34"]),
+E("Solomon’s glory and fall","The Queen of Sheba visits; Solomon turns to idols.",["1 Kings 9–11"],["Deuteronomy 17:14–20","2 Chronicles 8–9","Nehemiah 13:26"])
+]},
+{n:"The divided kingdom",y:"Israel and Judah",e:[
+E("The kingdom splits","Ten tribes break away under Jeroboam.",["1 Kings 12–14"],["2 Chronicles 10–12"]),
+E("Early kings","Asa of Judah and the troubled kings of Israel.",["1 Kings 15–16"],["2 Chronicles 13–16"]),
+E("Elijah","Drought, fire on Mount Carmel, and a still small voice.",["1 Kings 17–19"],["Malachi 4:5–6","Matthew 17:3","Matthew 17:10–13","Luke 4:25–26","Romans 11:2–4","James 5:17–18"]),
+E("Ahab and Jehoshaphat","Naboth’s vineyard and a godly king in Judah.",["1 Kings 20–22"],["2 Chronicles 17–20"]),
+E("Elijah taken up, Elisha’s miracles","The chariot of fire and a double portion.",["2 Kings 1–8"],["2 Chronicles 21:12–15","Luke 4:27","Luke 9:51–56"]),
+E("Jehu and Joash","A bloody revolt in Israel and a boy king in Judah.",["2 Kings 9–13"],["2 Chronicles 21–24","Hosea 1:4","Luke 11:51"]),
+E("Jonah","A runaway prophet and a city that repents.",["Jonah 1–4"],["2 Kings 14:25","Matthew 12:38–41","Luke 11:29–32"]),
+E("Amos and Hosea","Prophets warn Israel in a time of wealth.",["2 Kings 14–15","Amos 1–9","Hosea 1–14"],["2 Chronicles 25–27","Amos 1:1","Hosea 1:1","Isaiah 6:1"]),
+E("The fall of Israel","Assyria conquers the northern kingdom.",["2 Kings 16–17"],["2 Chronicles 28","Isaiah 7:1–17","Micah 1:1–7"]),
+E("Hezekiah","Revival, Assyria’s siege, and a miraculous rescue.",["2 Kings 18–20"],["2 Chronicles 29–32","Isaiah 36–39","Psalm 46","Proverbs 25:1","Jeremiah 26:18–19","Micah 3:12"]),
+E("Isaiah and Micah","Judgment, comfort, and the promised servant.",["Isaiah 1–35","Isaiah 40–66","Micah 1–7"],["Matthew 1:22–23","Matthew 2:1–6","Mark 1:2–3","Luke 4:16–21","Acts 8:30–35","1 Peter 2:22–25"]),
+E("Manasseh and Nahum","Judah’s worst king and the coming fall of Nineveh.",["2 Kings 21","Nahum 1–3"],["2 Chronicles 33","Jeremiah 15:4"]),
+E("Josiah’s reform","The Law is found and Judah turns back.",["2 Kings 22:1–23:30","Zephaniah 1–3","Jeremiah 1–6"],["1 Kings 13:1–2","2 Chronicles 34–35","Zephaniah 1:1","Jeremiah 1:1–3"]),
+E("Judah’s last kings","Jeremiah warns; Babylon rises.",["2 Kings 23:31–24:20","Jeremiah 7–38","Habakkuk 1–3"],["2 Chronicles 36:1–14"]),
+E("The fall of Jerusalem","Babylon destroys the city and the temple.",["2 Kings 25","Jeremiah 39–52","Lamentations 1–5","Obadiah 1"],["2 Chronicles 36:15–21","Ezekiel 33:21","Psalm 74","Psalm 79","Psalm 137"])
+]},
+{n:"Exile and return",y:"Babylon to Nehemiah",e:[
+E("Ezekiel","Visions of God’s glory, dry bones, and a new temple.",["Ezekiel 1–48"],["John 10:11–16","Revelation 4:6–8","Revelation 22:1–2"]),
+E("Daniel","Faith in Babylon and visions of coming kingdoms.",["Daniel 1–12"],["Matthew 24:15","Matthew 26:63–64","Mark 13:14","Hebrews 11:33–34","Revelation 13:1–2"]),
+E("The return under Cyrus","The exiles come home and rebuild the temple.",["Ezra 1–6","Haggai 1–2","Zechariah 1–8","1 Chronicles 1–9"],["2 Chronicles 36:22–23","Isaiah 44:28–45:1","Jeremiah 29:10–14","Ezra 5:1–2","Psalm 126"]),
+E("Esther","A Jewish queen saves her people in Persia.",["Esther 1–10"],["Ezra 4:6"]),
+E("Ezra and Nehemiah","The Law is read and Jerusalem’s walls rise.",["Ezra 7–10","Nehemiah 1–13","Zechariah 9–14","Malachi 1–4"],[]),
+E("The Psalms gathered","The full songbook of Israel, collected over centuries. You’ve met many already.",["Psalm 1–150"],[])
+]},
+{n:"Jesus",y:"The Gospels",e:[
+E("The Word before all things","Jesus is with God in the beginning.",["John 1:1–18"],["Genesis 1:1–3","Philippians 2:5–11","Colossians 1:15–20","Hebrews 1:1–4","1 John 1:1–3"]),
+E("The births of John and Jesus","Angels, shepherds, and wise men.",["Luke 1–2"],["Matthew 1–2","Luke 3:23–38","Isaiah 7:14","Micah 5:2","Hosea 11:1","Jeremiah 31:15","Galatians 4:4–5"]),
+E("John the Baptist and Jesus’ baptism","The forerunner prepares the way.",["Mark 1:1–11"],["Matthew 3","Luke 3:1–22","John 1:19–34","Isaiah 40:3–5","Malachi 3:1","Malachi 4:5–6"]),
+E("The temptation","Jesus is tested in the wilderness.",["Matthew 4:1–11"],["Mark 1:12–13","Luke 4:1–13","Deuteronomy 6:13–16","Deuteronomy 8:3","Psalm 91:11–12","Hebrews 4:15"]),
+E("First disciples and early signs","Water into wine, Nicodemus, the woman at the well.",["John 1:35–4:54"],["Matthew 4:18–22","Mark 1:16–20","Luke 5:1–11","Numbers 21:4–9"]),
+E("The Sermon on the Mount","Jesus teaches the kingdom of heaven.",["Matthew 5–7"],["Luke 6:17–49","Luke 11:2–4","Exodus 20:13–14","Leviticus 19:18"]),
+E("Miracles and parables in Galilee","Healings, the storm stilled, the five thousand fed.",["Mark 2–8","John 5"],["Matthew 8–16","Luke 5:12–9:27","John 6:1–21","Isaiah 6:9–10","Isaiah 53:4","Psalm 78:2"]),
+E("The transfiguration","Jesus’ glory revealed with Moses and Elijah.",["Mark 9:2–13"],["Matthew 17:1–13","Luke 9:28–36","Exodus 34:29–35","Malachi 4:5","2 Peter 1:16–18"]),
+E("The road to Jerusalem","Parables, Lazarus raised, and the cost of following.",["Luke 9:51–19:27","John 7–11"],["Matthew 18–20","Mark 9:33–10:52"]),
+E("The triumphal entry","Jesus rides into Jerusalem.",["Mark 11:1–11"],["Matthew 21:1–11","Luke 19:28–44","John 12:12–19","Psalm 118:25–26","Zechariah 9:9"]),
+E("The final week’s teaching","The temple cleared and the end foretold.",["Matthew 21:12–25:46"],["Mark 11:12–13:37","Luke 19:45–21:38","John 12:20–50","Psalm 110:1","Daniel 9:27"]),
+E("The Last Supper","The new covenant in Jesus’ blood.",["Luke 22:1–38"],["Matthew 26:1–35","Mark 14:1–31","John 13–17","Exodus 12:1–14","Jeremiah 31:31–34","1 Corinthians 11:23–26"]),
+E("The arrest and the cross","Gethsemane, the trials, and the crucifixion.",["Mark 14:32–15:47"],["Matthew 26:36–27:66","Luke 22:39–23:56","John 18–19","Psalm 22","Psalm 69:21","Isaiah 52:13–53:12","Zechariah 12:10"]),
+E("The resurrection","The empty tomb and the risen Lord.",["Luke 24"],["Matthew 28","Mark 16","John 20–21","Psalm 16:8–11","Jonah 1:17","Acts 2:24–32","1 Corinthians 15:3–8"])
+]},
+{n:"The church",y:"Acts and the letters",e:[
+E("Ascension and Pentecost","Jesus ascends; the Spirit comes.",["Acts 1–2"],["Luke 24:50–53","Genesis 11:1–9","Joel 2:28–32","Psalm 16:8–11","Psalm 68:18","Ephesians 4:7–10"]),
+E("The early church","Healing, boldness, and Stephen’s martyrdom.",["Acts 3–7"],["Deuteronomy 18:15–19","Psalm 2:1–2","Psalm 118:22"]),
+E("The gospel spreads and Saul meets Jesus","Samaria, the Ethiopian, Saul, and Cornelius.",["Acts 8–12","James 1–5"],["Isaiah 53:7–8","Acts 22:3–21","Acts 26:9–23","Galatians 1:11–24","1 Corinthians 15:8–10"]),
+E("Paul’s first journey","Churches planted in Galatia.",["Acts 13–14","Galatians 1–6"],["Galatians 4:13–14","2 Timothy 3:10–11"]),
+E("The Jerusalem council","Gentiles welcomed without the Law.",["Acts 15"],["Galatians 2:1–10","Amos 9:11–12"]),
+E("Paul’s second journey","Philippi, Thessalonica, Athens, Corinth.",["Acts 16–18","1 Thessalonians 1–5","2 Thessalonians 1–3"],["Philippians 4:15–16","1 Thessalonians 2:1–2","1 Thessalonians 3:1–6"]),
+E("Paul’s third journey","Ephesus, and letters to Corinth and Rome.",["Acts 19:1–21:16","1 Corinthians 1–16","2 Corinthians 1–13","Romans 1–16"],["1 Corinthians 16:8–9","2 Corinthians 1:8–10","2 Corinthians 2:12–13","Romans 15:25–28"]),
+E("Paul arrested and sent to Rome","Trials, shipwreck, and letters from prison.",["Acts 21:17–28:31","Ephesians 1–6","Philippians 1–4","Colossians 1–4","Philemon 1"],["Ephesians 6:19–20","Philippians 1:12–14","Colossians 4:10"]),
+E("Later letters","Pastoral letters, Hebrews, Peter, and Jude.",["1 Timothy 1–6","Titus 1–3","2 Timothy 1–4","Hebrews 1–13","1 Peter 1–5","2 Peter 1–3","Jude 1"],["2 Timothy 4:6–8","2 Peter 1:13–15"]),
+E("John’s letters","Love, truth, and assurance.",["1 John 1–5","2 John 1","3 John 1"],[])
+]},
+{n:"The end and new creation",y:"What is still to come",e:[
+E("Jesus’ return","The day of the Lord and the coming of the Son of Man.",["Matthew 24–25"],["Mark 13","Luke 21:5–36","Acts 1:11","1 Thessalonians 4:13–5:11","2 Thessalonians 2:1–12","2 Peter 3:8–13","Daniel 7:13–14","Daniel 12:1–4","Joel 2:1–11","Zechariah 14:1–9"]),
+E("The resurrection of the dead","The dead raised and bodies made new.",["1 Corinthians 15:35–58"],["Job 19:25–27","Isaiah 26:19","Ezekiel 37:1–14","Daniel 12:2","John 5:25–29","Philippians 3:20–21"]),
+E("The throne room of heaven","John’s vision of the risen Christ and the Lamb.",["Revelation 1–5"],["Isaiah 6:1–3","Ezekiel 1:22–28","Daniel 7:9–10"]),
+E("The judgments","Seals, trumpets, bowls, and the fall of Babylon.",["Revelation 6–18"],["Exodus 7:20–21","Exodus 9:8–11","Exodus 10:12–15","Exodus 10:21–23","Isaiah 13:9–10","Jeremiah 51:6–8","Jeremiah 51:63–64","Daniel 7:23–25","Joel 2:30–31"]),
+E("Final victory and judgment","Christ returns, Satan is defeated, the dead are judged.",["Revelation 19–20"],["Psalm 2:7–9","Isaiah 11:4–9","Ezekiel 38:2","Ezekiel 39:17–20","Daniel 7:26–27","Matthew 25:31–46","2 Corinthians 5:10"]),
+E("New heavens and new earth","God dwells with his people; the garden restored.",["Revelation 21–22"],["Genesis 2:8–10","Genesis 3:22–24","Isaiah 25:6–9","Isaiah 65:17–25","Isaiah 66:22","Ezekiel 47:1–12","Zechariah 14:8–9","Romans 8:18–25","2 Peter 3:13"])
+]}
+];
+
+const KEY="wholestory:v1";
+let st={read:{},tr:"NIV"};
+try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")st={read:p.read||{},tr:p.tr||"NIV",pos:p.pos||{},last:p.last||null,ver:p.ver||"kjv"}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+
+const url=r=>"https://www.biblegateway.com/passage/?search="+encodeURIComponent(r.replace(/–/g,"-"))+"&version="+encodeURIComponent(st.tr);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const story=document.getElementById("story"),erasNav=document.getElementById("eras");
+let total=0;
+ERAS.forEach((era,i)=>{
+  const id="era"+(i+1);
+  erasNav.insertAdjacentHTML("beforeend",`<a href="#${id}">${esc(era.n)}</a>`);
+  const sec=document.createElement("section");sec.className="era";sec.id=id;
+  let h=`<h3>${esc(era.n)}</h3><p class="span">${esc(era.y)}</p><ol class="line">`;
+  era.e.forEach((ev,j)=>{
+    const eid=`${i}-${j}`;
+    const row=(r,k)=>{total++;const key=eid+"|"+r;return `<li class="p" data-key="${esc(key)}"><input type="checkbox" id="c${eid}-${k}" aria-label="Mark ${esc(r)} as read"><button type="button" class="ref" data-ref="${esc(r)}">${esc(r)}</button></li>`};
+    let k=0;
+    const main=ev.m.map(r=>row(r,k++)).join("");
+    const al=ev.a.map(r=>row(r,k++)).join("");
+    h+=`<li class="ev" data-id="${eid}" data-search="${esc((ev.t+" "+ev.s+" "+ev.m.join(" ")+" "+ev.a.join(" ")).toLowerCase())}"><span class="node" aria-hidden="true"></span><details><summary><span class="t">${esc(ev.t)}</span><span class="c"></span><span class="s">${esc(ev.s)}</span></summary><div class="body"><h4>The story</h4><ul class="main">${main}</ul>${al?`<h4>Read alongside</h4><ul>${al}</ul>`:""}</div></details></li>`;
+  });
+  sec.innerHTML=h+"</ol>";story.appendChild(sec);
+});
+
+function refreshEvent(li){
+  const rows=li.querySelectorAll(".p");let n=0;
+  rows.forEach(r=>{const on=!!st.read[r.dataset.key];r.classList.toggle("read",on);r.querySelector("input").checked=on;if(on)n++});
+  li.querySelector(".c").textContent=`${n} of ${rows.length}`;
+  li.classList.toggle("done",n===rows.length);
+  li.classList.toggle("part",n>0&&n<rows.length);
+}
+function refreshTotal(){
+  const n=document.querySelectorAll(".p.read").length;
+  document.getElementById("ptext").textContent=`${n} of ${total} passages read`;
+  document.getElementById("fill").style.width=(total?n/total*100:0)+"%";
+}
+document.querySelectorAll(".ev").forEach(refreshEvent);refreshTotal();
+
+story.addEventListener("change",e=>{
+  if(e.target.type!=="checkbox")return;
+  const row=e.target.closest(".p");
+  if(e.target.checked)st.read[row.dataset.key]=1;else delete st.read[row.dataset.key];
+  save();refreshEvent(row.closest(".ev"));refreshTotal();
+});
+
+const sel=document.getElementById("tr");sel.value=st.tr;
+sel.addEventListener("change",()=>{st.tr=sel.value;save();});
+
+document.getElementById("cont").addEventListener("click",()=>{
+  const q=document.getElementById("q");if(q.value){q.value="";filter("")}
+  const next=[...document.querySelectorAll(".ev")].find(li=>!li.classList.contains("done"));
+  if(!next)return;
+  next.querySelector("details").open=true;
+  next.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+});
+
+function filter(v){
+  v=v.trim().toLowerCase();let any=false;
+  document.querySelectorAll(".era").forEach(sec=>{
+    let shown=0;
+    sec.querySelectorAll(".ev").forEach(li=>{const ok=!v||li.dataset.search.includes(v);li.hidden=!ok;if(ok)shown++});
+    sec.hidden=!shown;if(shown)any=true;
+  });
+  document.getElementById("none").hidden=any;
+}
+document.getElementById("q").addEventListener("input",e=>filter(e.target.value));
+
+/* ---------- In-app reader (built-in KJV + BSB, Strong's, Matthew Henry) ---------- */
+{
+const BOOKS=[["GEN","Genesis"],["EXO","Exodus"],["LEV","Leviticus"],["NUM","Numbers"],["DEU","Deuteronomy"],["JOS","Joshua"],["JDG","Judges"],["RUT","Ruth"],["1SA","1 Samuel"],["2SA","2 Samuel"],["1KI","1 Kings"],["2KI","2 Kings"],["1CH","1 Chronicles"],["2CH","2 Chronicles"],["EZR","Ezra"],["NEH","Nehemiah"],["EST","Esther"],["JOB","Job"],["PSA","Psalm"],["PRO","Proverbs"],["ECC","Ecclesiastes"],["SNG","Song of Songs"],["ISA","Isaiah"],["JER","Jeremiah"],["LAM","Lamentations"],["EZK","Ezekiel"],["DAN","Daniel"],["HOS","Hosea"],["JOL","Joel"],["AMO","Amos"],["OBA","Obadiah"],["JON","Jonah"],["MIC","Micah"],["NAM","Nahum"],["HAB","Habakkuk"],["ZEP","Zephaniah"],["HAG","Haggai"],["ZEC","Zechariah"],["MAL","Malachi"],["MAT","Matthew"],["MRK","Mark"],["LUK","Luke"],["JHN","John"],["ACT","Acts"],["ROM","Romans"],["1CO","1 Corinthians"],["2CO","2 Corinthians"],["GAL","Galatians"],["EPH","Ephesians"],["PHP","Philippians"],["COL","Colossians"],["1TH","1 Thessalonians"],["2TH","2 Thessalonians"],["1TI","1 Timothy"],["2TI","2 Timothy"],["TIT","Titus"],["PHM","Philemon"],["HEB","Hebrews"],["JAS","James"],["1PE","1 Peter"],["2PE","2 Peter"],["1JN","1 John"],["2JN","2 John"],["3JN","3 John"],["JUD","Jude"],["REV","Revelation"]];
+const CODE={};BOOKS.forEach(([c,n])=>CODE[n]=c);
+const isNT=b=>BOOKS.findIndex(x=>x[1]===b)>=39;
+const VER={kjv:"King James Version",bsb:"Berean Standard Bible"};
+if(!VER[st.ver])st.ver="kjv";
+const kjvName=b=>b==="Psalm"?"Psalms":b==="Song of Songs"?"Song of Solomon":b;
+
+const cache=new Map();
+function getJSON(p){
+  if(!cache.has(p))cache.set(p,fetch(p).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>{cache.delete(p);throw e}));
+  return cache.get(p);
+}
+const bookData=(ver,book)=>getJSON(`data/${ver}/${CODE[book]}.json`);
+const mhData=book=>getJSON(`data/mh/${CODE[book]}.json`);
+
+/* Claude is optional now: only asked when the reader taps "Ask Claude for more" */
+let sampleP=null;
+const getSample=()=>sampleP||(sampleP=(window.claude&&window.claude.use)?window.claude.use("sample").catch(e=>{sampleP=null;throw e}):Promise.reject({code:"unavailable"}));
+const ERR={unavailable:"Claude isn’t available here. It only works when this page is opened inside Claude.",not_granted:"Claude isn’t allowed for this page.",sampling_disabled:"Claude isn’t available on this account.",rate_limited:"Too many requests right now. Wait a minute and tap again.",session_expired:"Please sign in to Claude again.",refused:"Claude couldn’t answer that one."};
+const errText=e=>ERR[e&&e.code]||"Something went wrong. Tap again to retry.";
+
+function parseRef(ref){
+  const m=ref.replace(/-/g,"–").match(/^(.+?) (\d+)(?::(\d+))?(?:–(\d+)(?::(\d+))?)?$/);
+  if(!m||!CODE[m[1]])return null;
+  const book=m[1],c1=+m[2],v1=m[3]?+m[3]:0,x=m[4]?+m[4]:0,y=m[5]?+m[5]:0,segs=[];
+  if(!x){segs.push(v1?{c:c1,a:v1,b:v1}:{c:c1,a:1,b:0})}
+  else if(!v1){for(let c=c1;c<=x;c++)segs.push({c,a:1,b:0})}
+  else if(!y){segs.push({c:c1,a:v1,b:x})}
+  else{segs.push({c:c1,a:v1,b:0});for(let c=c1+1;c<x;c++)segs.push({c,a:1,b:0});segs.push({c:x,a:1,b:y})}
+  return {book,segs,nt:isNT(book)};
+}
+const segLabel=(r,g)=>`${r.book} ${g.c}`+(g.a===1&&!g.b?"":g.a===g.b?`:${g.a}`:`:${g.a}–${g.b||"end"}`);
+
+const $=id=>document.getElementById(id);
+const reader=$("reader"),rText=$("rText"),sheet=$("sheet"),sBody=$("sBody");
+let cur=null; // {key,ref,parsed,i,verses,row,hl,nch}
+let sheetCtl=null;
+const rows=()=>[...document.querySelectorAll(".p")];
+const plainT=t=>typeof t==="string"?t:t.map(x=>typeof x==="string"?x:x[0]).join("");
+
+function wordsHTML(s){return s.split(/(\s+)/).map(x=>/[A-Za-z]/.test(x)?`<span class="w u">${esc(x)}</span>`:esc(x)).join("")}
+function tokHTML(t,tappable){
+  if(typeof t==="string")return esc(t);
+  return t.map(x=>{
+    if(typeof x==="string")return tappable?wordsHTML(x):esc(x);
+    if(!tappable)return x[1]?esc(x[0]):`<em class="add">${esc(x[0])}</em>`;
+    return x[1]?`<span class="w" data-s="${esc(x[1])}">${esc(x[0])}</span>`:`<em class="w add">${esc(x[0])}</em>`;
+  }).join("");
+}
+function renderVerses(vs,title){
+  const tap=st.ver==="kjv";
+  rText.innerHTML=(title?`<p class="ptitle">${tokHTML(title,tap)}</p>`:"")+vs.map(v=>`<p class="v" data-v="${v.v}"><button class="vn" data-v="${v.v}" aria-label="Commentary on verse ${v.v}">${v.v}</button>${tokHTML(v.toks,tap)}</p>`).join("");
+}
+function syncVer(){
+  const k=st.ver==="kjv";
+  $("rVer").textContent=k?"Switch to BSB":"Switch to KJV";
+  $("rHint").textContent=k?"Tap a word for its Hebrew or Greek. Tap a verse number for Matthew Henry’s commentary. Words in italics were added by the translators.":"Tap a verse number for Matthew Henry’s commentary. Switch to KJV to tap words for the Hebrew or Greek.";
+}
+
+async function loadSeg(){
+  const r=cur.parsed,g=r.segs[cur.i],free=!cur.key;
+  $("rSub").textContent=(r.segs.length>1?`Chapter ${g.c} · part ${cur.i+1} of ${r.segs.length} · `:"")+VER[st.ver];
+  $("rPos").textContent=segLabel(r,g);
+  $("rExplain").textContent=g.a===1&&!g.b?"Explain this chapter":"Explain this passage";
+  if(free){
+    $("rTitle").textContent=`${r.book} ${g.c}`;
+    $("rPrev").disabled=g.c<=1;$("rNext").textContent="Next chapter ›";$("rPrev").textContent="‹ Previous chapter";
+  }else{
+    const atEnd=cur.i===r.segs.length-1,ix=rows().findIndex(x=>x.dataset.key===cur.key);
+    $("rPrev").disabled=cur.i===0;$("rPrev").textContent="‹ Previous";
+    $("rNext").textContent=atEnd?"Next passage ›":"Next ›";
+    $("rNext").disabled=atEnd&&ix===rows().length-1;
+    st.pos=st.pos||{};st.pos[cur.key]=cur.i;st.last=cur.key;save();
+  }
+  syncVer();
+  $("rScroll").scrollTop=0;closeSheet();
+  const tok=cur.tok={};
+  cur.verses=[];rText.innerHTML=`<p class="loading">Loading the text…</p>`;
+  try{
+    const d=await bookData(st.ver,r.book);
+    if(cur.tok!==tok)return;
+    cur.nch=d.c.length;
+    if(free)$("rNext").disabled=g.c>=d.c.length;
+    const ch=d.c[g.c-1];
+    if(!ch){rText.innerHTML=`<p class="loading">That chapter isn’t in ${VER[st.ver]}.</p>`;return}
+    cur.verses=ch.filter(([n])=>n>=g.a&&(!g.b||n<=g.b)).map(([n,t])=>({v:n,toks:t,t:plainT(t)}));
+    renderVerses(cur.verses,g.a===1&&d.t&&d.t[g.c]);
+    if(cur.hl){const p=rText.querySelector(`.v[data-v="${cur.hl}"]`);if(p){p.classList.add("on");p.scrollIntoView({block:"center"})}cur.hl=null}
+  }catch(e){
+    if(cur.tok===tok)rText.innerHTML=`<p class="loading">Couldn’t load the text. Check your connection and tap Next or Back to try again.</p>`;
+  }
+}
+
+function showReader(){reader.hidden=false;document.body.classList.add("lock")}
+function openReader(row,seg){
+  const ref=row.querySelector(".ref").dataset.ref,parsed=parseRef(ref);
+  if(!parsed)return false;
+  const p=(st.pos||{})[row.dataset.key]||0;
+  cur={key:row.dataset.key,ref,parsed,i:seg!=null?seg:Math.min(p,parsed.segs.length-1),verses:[],row};
+  $("rTitle").textContent=ref;
+  const ext=$("rExt");ext.href=url(ref);ext.textContent=`Open in ${st.tr} ↗`;
+  $("rDone").hidden=false;syncDone();
+  showReader();loadSeg();return true;
+}
+/* Reading outside the checklist (from whole-Bible search): no Mark read, chapter by chapter */
+function openFree(book,c,v){
+  cur={key:null,ref:`${book} ${c}`,parsed:{book,segs:[{c,a:1,b:0}],nt:isNT(book)},i:0,verses:[],row:null,hl:v};
+  const ext=$("rExt");ext.href=url(`${book} ${c}`);ext.textContent=`Open in ${st.tr} ↗`;
+  $("rDone").hidden=true;
+  showReader();loadSeg();
+}
+function closeReader(){
+  closeSheet();reader.hidden=true;document.body.classList.remove("lock");
+  if(cur&&cur.row){const li=cur.row.closest(".ev");li.querySelector("details").open=true;cur.row.scrollIntoView({block:"center"})}
+}
+function syncDone(){if(!cur.key)return;const on=!!st.read[cur.key],b=$("rDone");b.textContent=on?"Read ✓":"Mark read";b.classList.toggle("isread",on);b.classList.toggle("primary",!on)}
+
+story.addEventListener("click",e=>{
+  const a=e.target.closest(".p .ref");if(!a)return;
+  openReader(a.closest(".p"));
+});
+$("rBack").onclick=closeReader;
+$("rDone").onclick=()=>{
+  if(!cur.key)return;
+  if(st.read[cur.key])delete st.read[cur.key];else st.read[cur.key]=1;
+  save();syncDone();refreshEvent(cur.row.closest(".ev"));refreshTotal();
+};
+$("rPrev").onclick=()=>{
+  if(!cur.key){const g=cur.parsed.segs[0];if(g.c>1){g.c--;cur.ref=`${cur.parsed.book} ${g.c}`;$("rExt").href=url(cur.ref);loadSeg()}return}
+  if(cur.i>0){cur.i--;loadSeg()}
+};
+$("rNext").onclick=()=>{
+  if(!cur.key){const g=cur.parsed.segs[0];if(!cur.nch||g.c<cur.nch){g.c++;cur.ref=`${cur.parsed.book} ${g.c}`;$("rExt").href=url(cur.ref);loadSeg()}return}
+  if(cur.i<cur.parsed.segs.length-1){cur.i++;loadSeg();return}
+  const all=rows(),ix=all.findIndex(x=>x.dataset.key===cur.key);
+  if(ix>=0&&ix<all.length-1)openReader(all[ix+1],0);
+};
+$("rVer").onclick=()=>{st.ver=st.ver==="kjv"?"bsb":"kjv";save();const sc=$("rScroll").scrollTop;const v=[...rText.querySelectorAll(".v")].find(p=>p.offsetTop>=sc);cur.hl=null;loadSeg().then(()=>{if(v){const p=rText.querySelector(`.v[data-v="${v.dataset.v}"]`);if(p)$("rScroll").scrollTop=p.offsetTop}})};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!sheet.hidden)closeSheet();else if(!reader.hidden)closeReader()}});
+
+/* Continue reading: open the first unread passage in the reader */
+const contBtn=$("cont"),contClone=contBtn.cloneNode(true);contBtn.replaceWith(contClone);
+contClone.addEventListener("click",()=>{
+  const q=$("q");if(q.value){q.value="";filter("");bsReset()}
+  const all=rows();let row=st.last&&!st.read[st.last]&&all.find(x=>x.dataset.key===st.last);
+  if(!row)row=all.find(x=>!st.read[x.dataset.key]);
+  if(row)openReader(row);
+});
+
+/* ---------- Study sheet ---------- */
+function clearMarks(){rText.querySelectorAll(".on").forEach(x=>x.classList.remove("on"))}
+function closeSheet(){if(sheetCtl)sheetCtl.abort();sheet.hidden=true;clearMarks()}
+$("sClose").onclick=closeSheet;
+function openSheet(title,note){if(sheetCtl)sheetCtl.abort();sheet.hidden=false;sheet.scrollTop=0;$("sTitle").textContent=title;$("sNote").textContent=note||"";sBody.replaceChildren()}
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
+const verseText=v=>{const x=cur.verses.find(y=>y.v===v);return x?x.t:""};
+const vRef=v=>`${cur.parsed.book} ${cur.parsed.segs[cur.i].c}:${v}`;
+
+/* "Ask Claude for more": optional, streams a short answer under the built-in one */
+function askButton(label,prompt){
+  if(!(window.claude&&window.claude.use))return document.createTextNode("");
+  const wrap=el("div","ask"),b=el("button",null,label);
+  b.onclick=async()=>{
+    b.disabled=true;const out=el("div","claude");out.append(el("p","loading","Asking Claude…"));wrap.replaceChildren(el("h4",null,"From Claude"),out);
+    const ctl=sheetCtl=new AbortController();
+    const paint=t=>out.replaceChildren(...t.split(/\n\s*\n/).filter(x=>x.trim()).map(x=>el("p",null,x.trim())));
+    try{
+      const sample=await getSample();
+      const {text}=await sample(prompt,{signal:ctl.signal,onText:({text})=>{if(ctl===sheetCtl)paint(text)}});
+      if(ctl===sheetCtl){paint(text);out.append(el("p","snote","Written by Claude. Check it against a study Bible."))}
+    }catch(e){if(e&&e.code==="cancelled")return;out.replaceChildren(el("p","loading",errText(e)));wrap.append(b);b.disabled=false}
+  };
+  wrap.append(b);return wrap;
+}
+
+async function strongs(num){
+  const lang=num[0],n=+num.slice(1);
+  const d=await getJSON(`data/strongs/${lang}${Math.floor((n-1)/500)}.json`);
+  return d[num];
+}
+async function lookupWord(span){
+  const p=span.closest(".v"),v=p?+p.dataset.v:0,word=span.textContent.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g,"");
+  if(!word)return;
+  clearMarks();span.classList.add("on");
+  const where=v?vRef(v):`${cur.parsed.book} ${cur.parsed.segs[cur.i].c} (title)`;
+  openSheet(`“${word}” · ${where}`,"From Strong’s Exhaustive Concordance (public domain).");
+  const nums=(span.dataset.s||"").split(",").filter(Boolean);
+  const lang=cur.parsed.nt?"Greek":"Hebrew";
+  if(!nums.length){
+    sBody.append(el("p",null,span.classList.contains("add")
+      ?`The translators added “${word}” to make the English read smoothly. There’s no ${lang} word behind it, which is why the KJV prints it in italics.`
+      :`There’s no separate ${lang} word behind “${word}” here. It’s part of how the translators rendered the words around it. Tap a nearby word to see the original.`));
+  }else{
+    sBody.append(el("p","loading","Looking it up…"));
+    try{
+      const ents=await Promise.all(nums.map(strongs));
+      sBody.replaceChildren();
+      ents.forEach((e,i)=>{
+        if(!e){sBody.append(el("p",null,`Strong’s ${nums[i]} wasn’t found.`));return}
+        if(i)sBody.append(el("hr"));
+        const o=el("p","orig",e.l||"");o.dir="auto";o.lang=nums[i][0]==="H"?"he":"el";sBody.append(o);
+        if(e.x||e.p)sBody.append(el("p","tl",[e.x,e.p&&`(${e.p})`].filter(Boolean).join(" ")));
+        const c=el("div","chips");[nums[i][0]==="H"?"Hebrew":"Greek","Strong’s "+nums[i]].forEach(t=>c.append(el("span","chip",t)));sBody.append(c);
+        [["Meaning",e.s],["Root",e.d],["How the KJV translates it",e.k]].forEach(([h,t])=>{if(t)sBody.append(el("h4",null,h),el("p",null,String(t).trim()))});
+      });
+    }catch(err){sBody.replaceChildren(el("p","loading","Couldn’t load the dictionary. Check your connection and tap the word again."));return}
+  }
+  const vt=v?verseText(v):"";
+  sBody.append(askButton("Ask Claude for more",`Word study for a Bible reader. In the King James Version, ${kjvName(cur.parsed.book)} ${cur.parsed.segs[cur.i].c}:${v} reads: "${vt}"
+The reader tapped the English word "${word}"${nums.length?` (Strong's ${nums.join(", ")})`:""}. Explain the ${lang} word behind it in plain language: what it means, how it is used elsewhere in Scripture with 2-3 references, and what it adds to this verse. If there is no word behind it in the original, say so and explain why the translators supplied it.
+About 150 words in short paragraphs separated by blank lines. No headings, bullet points or markdown.`));
+}
+
+function mhSections(secs){
+  const f=document.createDocumentFragment();
+  secs.forEach(s=>{if(s.h)f.append(el("h4",null,s.h));s.p.forEach(t=>f.append(el("p",null,t)))});
+  return f;
+}
+const MH_NOTE="Matthew Henry’s Concise Commentary (1706, public domain).";
+async function mhVerse(v){
+  const r=cur.parsed,c=r.segs[cur.i].c;
+  openSheet(`Matthew Henry · ${vRef(v)}`,MH_NOTE);
+  sBody.append(el("p","loading","Loading the commentary…"));
+  try{
+    const d=await mhData(r.book);
+    let sec=null;
+    for(const s of (d[c]||{s:[]}).s)if(s.v<=v)sec=s;
+    for(let k=c-1;!sec&&k>0;k--){const ss=(d[k]||{s:[]}).s;if(ss.length)sec=ss[ss.length-1]}
+    sBody.replaceChildren();
+    if(!sec)sBody.append(el("p",null,"Matthew Henry has no comment on this verse."));
+    else sBody.append(mhSections([sec]));
+    const all=el("button",null,"Read the whole chapter’s commentary");all.onclick=()=>mhChapter({c,a:1,b:0});
+    const aw=el("div","ask");aw.append(all);sBody.append(aw);
+  }catch(e){sBody.replaceChildren(el("p","loading","Couldn’t load the commentary. Check your connection and try again."));return}
+  sBody.append(askButton("Ask Claude for more",`Write a Bible commentary on ${vRef(v)} for an ordinary reader working through the Bible in story order.
+King James text: ${v} ${verseText(v)}
+Cover, in plain language: what it means in its setting and in the flow of the story; any original Hebrew or Greek words that matter (with transliteration); the most important related passages; and how classic commentators read it, noting briefly where Christian traditions understand it differently.
+About 170 words in short paragraphs separated by blank lines. No headings, bullet points or markdown.`));
+}
+async function mhChapter(g){
+  const r=cur.parsed;
+  openSheet(`Matthew Henry · ${segLabel(r,g)}`,MH_NOTE);
+  sBody.append(el("p","loading","Loading the commentary…"));
+  try{
+    const d=await mhData(r.book),ch=d[g.c]||{o:[],s:[]};
+    const full=g.a===1&&!g.b;
+    let secs=ch.s;
+    if(!full){let start=0;ch.s.forEach((s,i)=>{if(s.v<=g.a)start=i});secs=ch.s.filter((s,i)=>i>=start&&(!g.b||s.v<=g.b))}
+    sBody.replaceChildren();
+    if(full&&ch.o.length){
+      sBody.append(el("h4",null,"Chapter outline"));
+      const ul=el("ul","outline");ch.o.forEach(([t,rg])=>{const li=el("li",null,t+" ");li.append(el("span","rg",`(${rg})`));ul.append(li)});sBody.append(ul);
+    }
+    if(!secs.length)sBody.append(el("p",null,"Matthew Henry has no comment on this passage."));
+    else sBody.append(mhSections(secs));
+  }catch(e){sBody.replaceChildren(el("p","loading","Couldn’t load the commentary. Check your connection and try again."));return}
+  const text=cur.verses.map(v=>v.v+" "+v.t).join("\n");
+  sBody.append(askButton("Ask Claude for more",`Write a Bible commentary on ${segLabel(r,g)} for an ordinary reader working through the Bible in story order.
+King James text:
+${text.slice(0,12000)}
+Cover, in plain language: what it means in its setting and in the flow of the story; any original Hebrew or Greek words that matter (with transliteration); the most important related passages elsewhere in the Bible; and how classic commentators such as Matthew Henry, John Gill or Adam Clarke read it, noting briefly where Christian traditions understand it differently.
+About 300 words in short paragraphs separated by blank lines. No headings, bullet points or markdown.`));
+}
+
+rText.addEventListener("click",e=>{
+  const vn=e.target.closest(".vn");
+  if(vn){const v=+vn.dataset.v;clearMarks();vn.classList.add("on");vn.closest(".v").classList.add("on");mhVerse(v);return}
+  const w=e.target.closest(".w");if(w)lookupWord(w);
+});
+$("rExplain").onclick=()=>{if(!cur)return;clearMarks();mhChapter(cur.parsed.segs[cur.i])};
+sel.addEventListener("change",()=>{if(cur){const ext=$("rExt");ext.href=url(cur.ref);ext.textContent=`Open in ${st.tr} ↗`}});
+
+/* ---------- Whole-Bible search ---------- */
+const q=$("q"),bs=$("bs"),bsGo=$("bsGo"),bsInfo=$("bsInfo"),bsRes=$("bsRes");
+const idx={};
+const verseIndex=ver=>idx[ver]||(idx[ver]=fetch(`data/search/${ver}.txt`).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>t.split("\n")).catch(e=>{delete idx[ver];throw e}));
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+let hits=[],shown=0,lastQ="";
+function bsReset(){bs.hidden=true;bsRes.replaceChildren();bsInfo.textContent="";lastQ=""}
+function bsPrompt(){
+  const v=q.value.trim();
+  if(v.length<2){bsReset();return}
+  bs.hidden=false;
+  if(v!==lastQ){bsGo.hidden=false;bsGo.textContent=`Search every verse for “${v}” ›`;bsInfo.textContent="";bsRes.replaceChildren()}
+}
+q.addEventListener("input",bsPrompt);
+q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();q.blur();runSearch()}});
+bsGo.onclick=runSearch;
+async function runSearch(){
+  let v=q.value.trim();if(v.length<2)return;
+  bs.hidden=false;bsGo.hidden=true;lastQ=v;bsRes.replaceChildren();bsInfo.textContent="Searching…";
+  let L;
+  try{L=await verseIndex(st.ver)}catch(e){bsInfo.textContent="Couldn’t load the search index. Check your connection and try again.";bsGo.hidden=false;lastQ="";return}
+  const phrase=/^".+"$/.test(v);
+  const terms=phrase?[v.slice(1,-1)]:v.split(/\s+/);
+  const res=terms.map(t=>new RegExp("\\b"+escRe(t)+(phrase?"\\b":""),"i"));
+  hits=[];
+  for(const line of L){
+    const a=line.indexOf("|"),b=line.indexOf("|",a+1),c=line.indexOf("|",b+1),t=line.slice(c+1);
+    if(res.every(r=>r.test(t)))hits.push([+line.slice(0,a),+line.slice(a+1,b),+line.slice(b+1,c),t]);
+  }
+  const books=new Set(hits.map(h=>h[0])).size;v=v.replace(/^"|"$/g,"");
+  bsInfo.textContent=hits.length?`${hits.length.toLocaleString()} verse${hits.length>1?"s":""} in ${books} book${books>1?"s":""} mention “${v}” (${st.ver.toUpperCase()}).`:`No verses mention “${v}” in the ${VER[st.ver]}.`;
+  shown=0;more();
+}
+function hl(t){
+  const v=lastQ,phrase=/^".+"$/.test(v),terms=phrase?[v.slice(1,-1)]:v.split(/\s+/);
+  let h=esc(t);
+  const r=new RegExp("\\b("+terms.map(x=>escRe(esc(x))).join("|")+")\\w*","gi");
+  return h.replace(r,"<mark>$&</mark>");
+}
+function more(){
+  const old=bsRes.querySelector(".more");if(old)old.remove();
+  const f=document.createDocumentFragment();let prevB=shown?hits[shown-1][0]:-1;
+  const end=Math.min(hits.length,shown+200);
+  for(;shown<end;shown++){
+    const [b,c,vv,t]=hits[shown];
+    if(b!==prevB){const n=hits.filter(h=>h[0]===b).length;f.append(el("h4","bsb",`${BOOKS[b][1]} · ${n}`));prevB=b}
+    const btn=el("button","hit");btn.dataset.b=b;btn.dataset.c=c;btn.dataset.v=vv;
+    btn.innerHTML=`<span class="hr">${esc(BOOKS[b][1])} ${c}:${vv}</span> ${hl(t)}`;
+    f.append(btn);
+  }
+  bsRes.append(f);
+  if(shown<hits.length){const m=el("button","more",`Show more (${(hits.length-shown).toLocaleString()} left)`);m.onclick=more;bsRes.append(m)}
+}
+bsRes.addEventListener("click",e=>{const h=e.target.closest(".hit");if(h)openFree(BOOKS[+h.dataset.b][1],+h.dataset.c,+h.dataset.v)});
+}
+
+/* ---------- Offline: save every file on this device ---------- */
+(()=>{
+const off=document.getElementById("off");
+if(!("serviceWorker" in navigator)||!(location.protocol==="https:"||location.hostname==="localhost"))return;
+navigator.serviceWorker.register("sw.js").catch(()=>{});
+const DATA="ws-data-v1";
+async function saveAll(){
+  try{
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+    const list=await (await fetch("data/files.json",{cache:"no-cache"})).json();
+    const c=await caches.open(DATA);
+    const urls=list.map(f=>new URL(f,location.href).href);
+    const keys=new Set((await c.keys()).map(r=>r.url));
+    const todo=urls.filter(u=>!keys.has(u));
+    let done=urls.length-todo.length,i=0;
+    const show=()=>{off.textContent=done>=urls.length?"✓ Saved on this device. Works with no internet.":`Saving the Bible to this device for offline use… ${Math.round(done/urls.length*100)}%`};
+    show();
+    const worker=async()=>{while(i<todo.length){const u=todo[i++];try{const r=await fetch(u);if(r.ok){await c.put(u,r);done++;show()}}catch(e){}}};
+    await Promise.all([worker(),worker(),worker(),worker()]);
+    if(done<urls.length)off.textContent=`Saved ${done} of ${urls.length} files. Open it again with internet to finish.`;
+  }catch(e){
+    off.textContent=navigator.onLine?"Couldn’t save for offline use yet. Open it again to retry.":"";
+  }
+}
+window.addEventListener("load",()=>setTimeout(saveAll,800));
+})();
+</script>
+</body>
+</html>
