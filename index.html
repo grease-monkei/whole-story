@@ -136,6 +136,14 @@ body.lock{overflow:hidden}
 .hit .hr{font-weight:600;color:var(--lapis);white-space:nowrap}
 .hit mark{background:var(--gold-soft);color:inherit;border-radius:2px}
 .more{width:100%;min-height:44px;margin-top:6px}
+#rVer{min-height:40px;font:inherit;font-size:.9rem;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+.selfind{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:46px;padding:10px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cinfo{color:var(--muted);margin:4px 0 10px}
+.wchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.wchips button{min-height:34px;padding:4px 10px;font-size:.88rem;border-radius:999px}
+.wchips .wmore{border-style:dashed}
+.wchips button.on{background:var(--lapis);color:#fff;border-color:var(--lapis)}
+.clist .hit{font-size:.92rem}
 .offline{font-size:.85rem;color:var(--muted);margin:12px 0 0;min-height:1.2em}
 footer ul{padding-left:18px;margin:6px 0 12px}
 footer li{margin:0 0 4px}
@@ -162,7 +170,7 @@ footer li{margin:0 0 4px}
   <section class="intro">
     <h2>From creation to new creation</h2>
     <p>Read the Bible in the order its story happens. At each event, you’ll find the main account first, then every other passage that tells, sings, or explains the same moment.</p>
-    <p>Tap a passage to read it right here, in the King James Version or the Berean Standard Bible. While reading, tap any word to see the Hebrew or Greek behind it, or tap a verse number for Matthew Henry’s commentary. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
+    <p>Tap a passage to read it right here, in the King James, Berean Standard, World English or American Standard Version. While reading, tap any word to see the Hebrew or Greek behind it and every verse that uses it, highlight a few words to find them across the whole Bible, or tap a verse number for Matthew Henry’s commentary. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
     <div class="tools">
       <button class="primary" id="cont">Continue reading</button>
       <input type="search" id="q" placeholder="Find an event, or search every verse" aria-label="Find an event, or search every verse">
@@ -172,7 +180,7 @@ footer li{margin:0 0 4px}
   <div id="story"></div>
   <p class="empty" id="none" hidden>No events match that search. Try a book name like “Isaiah” or an event like “flood.”</p>
   <section id="bs" class="bsearch" hidden aria-live="polite"><button id="bsGo" class="primary"></button><p id="bsInfo"></p><div id="bsRes"></div></section>
-  <footer><p>Built-in sources, all public domain:</p><ul><li><b>King James Version</b> with Strong’s numbers: eBible.org “eng-kjv2006” edition. Public domain.</li><li><b>Berean Standard Bible</b>: BereanBible.com. Dedicated to the public domain in 2023.</li><li><b>Strong’s Hebrew and Greek dictionaries</b> (James Strong, 1890): Open Scriptures, github.com/openscriptures/strongs. Public domain.</li><li><b>Matthew Henry’s Concise Commentary</b> (1706): CrossWire SWORD module MHCC, from CCEL.org. Public domain.</li></ul><p>“Ask Claude for more” answers are written by Claude, so check them against a trusted study Bible. The “Open in” links go to Bible Gateway. Your progress is saved on this device only.</p></footer>
+  <footer><p>Built-in sources, all public domain:</p><ul><li><b>King James Version</b> with Strong’s numbers: eBible.org “eng-kjv2006” edition. Public domain.</li><li><b>Berean Standard Bible</b>: BereanBible.com. Dedicated to the public domain in 2023.</li><li><b>World English Bible</b>: eBible.org “eng-web”. Public domain.</li><li><b>American Standard Version</b> (1901): eBible.org “eng-asv”. Public domain.</li><li><b>Strong’s Hebrew and Greek dictionaries</b> (James Strong, 1890): Open Scriptures, github.com/openscriptures/strongs. Public domain.</li><li><b>Matthew Henry’s Concise Commentary</b> (1706): CrossWire SWORD module MHCC, from CCEL.org. Public domain.</li></ul><p>“Ask Claude for more” answers are written by Claude, so check them against a trusted study Bible. The “Open in” links go to Bible Gateway. Your progress is saved on this device only.</p></footer>
 </main>
 
 <div id="reader" class="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rTitle">
@@ -183,11 +191,12 @@ footer li{margin:0 0 4px}
   </div>
   <div class="rscroll" id="rScroll"><div class="rwrap">
     <p class="hint" id="rHint"></p>
-    <div class="rtools"><button id="rExplain">Explain this chapter</button><button id="rVer">Switch to BSB</button><a id="rExt" target="_blank" rel="noopener"></a></div>
+    <div class="rtools"><button id="rExplain">Explain this chapter</button><select id="rVer" aria-label="Translation"><option value="kjv">KJV · King James</option><option value="bsb">BSB · Berean Standard</option><option value="web">WEB · World English</option><option value="asv">ASV · American Standard</option></select><a id="rExt" target="_blank" rel="noopener"></a></div>
     <div id="rText" class="rtext"></div>
     <div class="rnav"><button id="rPrev">‹ Previous</button><span id="rPos"></span><button id="rNext">Next ›</button></div>
   </div></div>
 </div>
+<button id="selFind" class="selfind primary" hidden></button>
 <div id="sheet" class="sheet" hidden role="dialog" aria-labelledby="sTitle">
   <div class="shead"><strong id="sTitle"></strong><button id="sClose" aria-label="Close">✕</button></div>
   <div id="sBody"></div>
@@ -390,7 +399,7 @@ document.getElementById("q").addEventListener("input",e=>filter(e.target.value))
 const BOOKS=[["GEN","Genesis"],["EXO","Exodus"],["LEV","Leviticus"],["NUM","Numbers"],["DEU","Deuteronomy"],["JOS","Joshua"],["JDG","Judges"],["RUT","Ruth"],["1SA","1 Samuel"],["2SA","2 Samuel"],["1KI","1 Kings"],["2KI","2 Kings"],["1CH","1 Chronicles"],["2CH","2 Chronicles"],["EZR","Ezra"],["NEH","Nehemiah"],["EST","Esther"],["JOB","Job"],["PSA","Psalm"],["PRO","Proverbs"],["ECC","Ecclesiastes"],["SNG","Song of Songs"],["ISA","Isaiah"],["JER","Jeremiah"],["LAM","Lamentations"],["EZK","Ezekiel"],["DAN","Daniel"],["HOS","Hosea"],["JOL","Joel"],["AMO","Amos"],["OBA","Obadiah"],["JON","Jonah"],["MIC","Micah"],["NAM","Nahum"],["HAB","Habakkuk"],["ZEP","Zephaniah"],["HAG","Haggai"],["ZEC","Zechariah"],["MAL","Malachi"],["MAT","Matthew"],["MRK","Mark"],["LUK","Luke"],["JHN","John"],["ACT","Acts"],["ROM","Romans"],["1CO","1 Corinthians"],["2CO","2 Corinthians"],["GAL","Galatians"],["EPH","Ephesians"],["PHP","Philippians"],["COL","Colossians"],["1TH","1 Thessalonians"],["2TH","2 Thessalonians"],["1TI","1 Timothy"],["2TI","2 Timothy"],["TIT","Titus"],["PHM","Philemon"],["HEB","Hebrews"],["JAS","James"],["1PE","1 Peter"],["2PE","2 Peter"],["1JN","1 John"],["2JN","2 John"],["3JN","3 John"],["JUD","Jude"],["REV","Revelation"]];
 const CODE={};BOOKS.forEach(([c,n])=>CODE[n]=c);
 const isNT=b=>BOOKS.findIndex(x=>x[1]===b)>=39;
-const VER={kjv:"King James Version",bsb:"Berean Standard Bible"};
+const VER={kjv:"King James Version",bsb:"Berean Standard Bible",web:"World English Bible",asv:"American Standard Version"};
 if(!VER[st.ver])st.ver="kjv";
 const kjvName=b=>b==="Psalm"?"Psalms":b==="Song of Songs"?"Song of Solomon":b;
 
@@ -442,8 +451,8 @@ function renderVerses(vs,title){
 }
 function syncVer(){
   const k=st.ver==="kjv";
-  $("rVer").textContent=k?"Switch to BSB":"Switch to KJV";
-  $("rHint").textContent=k?"Tap a word for its Hebrew or Greek. Tap a verse number for Matthew Henry’s commentary. Words in italics were added by the translators.":"Tap a verse number for Matthew Henry’s commentary. Switch to KJV to tap words for the Hebrew or Greek.";
+  $("rVer").value=st.ver;
+  $("rHint").textContent=(k?"Tap a word for its Hebrew or Greek and every verse that uses it. Tap a verse number for Matthew Henry’s commentary. Words in italics were added by the translators.":"Tap a verse number for Matthew Henry’s commentary. Switch to KJV to tap words for the Hebrew or Greek.")+" Highlight words to find them in every verse.";
 }
 
 async function loadSeg(){
@@ -524,7 +533,7 @@ $("rNext").onclick=()=>{
   const all=rows(),ix=all.findIndex(x=>x.dataset.key===cur.key);
   if(ix>=0&&ix<all.length-1)openReader(all[ix+1],0);
 };
-$("rVer").onclick=()=>{st.ver=st.ver==="kjv"?"bsb":"kjv";save();const sc=$("rScroll").scrollTop;const v=[...rText.querySelectorAll(".v")].find(p=>p.offsetTop>=sc);cur.hl=null;loadSeg().then(()=>{if(v){const p=rText.querySelector(`.v[data-v="${v.dataset.v}"]`);if(p)$("rScroll").scrollTop=p.offsetTop}})};
+$("rVer").onchange=()=>{st.ver=$("rVer").value;save();const sc=$("rScroll").scrollTop;const v=[...rText.querySelectorAll(".v")].find(p=>p.offsetTop>=sc);cur.hl=null;loadSeg().then(()=>{if(v){const p=rText.querySelector(`.v[data-v="${v.dataset.v}"]`);if(p)$("rScroll").scrollTop=p.offsetTop}})};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!sheet.hidden)closeSheet();else if(!reader.hidden)closeReader()}});
 
 /* Continue reading: open the first unread passage in the reader */
@@ -591,6 +600,7 @@ async function lookupWord(span){
         if(e.x||e.p)sBody.append(el("p","tl",[e.x,e.p&&`(${e.p})`].filter(Boolean).join(" ")));
         const c=el("div","chips");[nums[i][0]==="H"?"Hebrew":"Greek","Strong’s "+nums[i]].forEach(t=>c.append(el("span","chip",t)));sBody.append(c);
         [["Meaning",e.s],["Root",e.d],["How the KJV translates it",e.k]].forEach(([h,t])=>{if(t)sBody.append(el("h4",null,h),el("p",null,String(t).trim()))});
+        sBody.append(concButton(nums[i],e));
       });
     }catch(err){sBody.replaceChildren(el("p","loading","Couldn’t load the dictionary. Check your connection and tap the word again."));return}
   }
@@ -599,6 +609,42 @@ async function lookupWord(span){
 The reader tapped the English word "${word}"${nums.length?` (Strong's ${nums.join(", ")})`:""}. Explain the ${lang} word behind it in plain language: what it means, how it is used elsewhere in Scripture with 2-3 references, and what it adds to this verse. If there is no word behind it in the original, say so and explain why the translators supplied it.
 About 150 words in short paragraphs separated by blank lines. No headings, bullet points or markdown.`));
 }
+
+/* ---------- Every verse with the same Hebrew/Greek word (KJV concordance) ---------- */
+const concData=num=>{const n=+num.slice(1);return getJSON(`data/conc/${num[0]}${Math.floor((n-1)/500)}.json`).then(d=>d[num])};
+const textMaps={};
+const textMap=ver=>textMaps[ver]||(textMaps[ver]=verseIndex(ver).then(L=>{const m=new Map();for(const line of L){const a=line.indexOf("|"),b=line.indexOf("|",a+1),c=line.indexOf("|",b+1);m.set(line.slice(0,c).replace(/\|/g,"."),line.slice(c+1))}return m}).catch(e=>{delete textMaps[ver];throw e}));
+const nBooks=hs=>{const n=new Set(hs.map(h=>h[0])).size;return `${hs.length.toLocaleString()} verse${hs.length>1?"s":""} in ${n} book${n>1?"s":""}`};
+function concButton(num,e){
+  const wrap=el("div","ask"),b=el("button","primary","Every verse with this word…");b.disabled=true;wrap.append(b);
+  concData(num).then(c=>{if(!c){b.remove();return}const n=c.r.split(" ").length;b.disabled=false;b.textContent=`Every verse with this ${num[0]==="H"?"Hebrew":"Greek"} word (${n.toLocaleString()}) ›`;b.onclick=()=>concList(num,e,c)}).catch(()=>{b.textContent="Couldn’t load the word list."});
+  return wrap;
+}
+async function concList(num,e,c){
+  const lang=num[0]==="H"?"Hebrew":"Greek";
+  openSheet(`${e.x||num} · every verse`,`Every verse where the KJV has ${lang} word ${e.l||""} (Strong’s ${num}). Shown in the ${VER[st.ver]}.`);
+  sBody.append(el("p","loading","Finding every verse…"));
+  let M;try{M=await textMap(st.ver)}catch(err){sBody.replaceChildren(el("p","loading","Couldn’t load the verses. Check your connection and try again."));return}
+  const all=c.r.split(" ").map(x=>x.split(".").map(Number));
+  sBody.replaceChildren(el("p","cinfo",`${nBooks(all)}. Tap a word to see only the verses where the KJV uses that English word:`));
+  const chips=el("div","wchips"),list=el("div","clist");
+  const pick=wi=>{
+    chips.querySelectorAll("button").forEach(x=>x.classList.toggle("on",+x.dataset.w===wi));
+    const hs=wi<0?all:all.filter(x=>x[3]===wi);list.replaceChildren();
+    showHits(list,hs.map(([b,cc,v,w])=>[b,cc,v,M.get(`${b}.${cc}.${v}`)||"",w]),(t,h)=>st.ver==="kjv"?markWords(t,[c.w[h[4]][0]]):esc(t));
+  };
+  const ab=el("button","on",`All · ${all.length}`);ab.dataset.w=-1;ab.onclick=()=>pick(-1);chips.append(ab);
+  const extra=[];
+  c.w.forEach(([w,n],i)=>{if(!w)return;const x=el("button",null,`${w} · ${n}`);x.dataset.w=i;x.onclick=()=>pick(i);if(chips.children.length>6){x.hidden=true;extra.push(x)}chips.append(x)});
+  if(extra.length){const m=el("button","wmore",`+${extra.length} more`);m.onclick=()=>{extra.forEach(x=>x.hidden=false);m.remove()};chips.append(m)}
+  sBody.append(chips,list);pick(-1);
+}
+function markWords(t,words){
+  const ws=words.filter(Boolean).sort((a,b)=>b.length-a.length).map(w=>escRe(w).replace(/ /g,"\\s+"));
+  if(!ws.length)return esc(t);
+  return markRe(t,new RegExp("\\b("+ws.join("|")+")\\b","gi"));
+}
+function markRe(x,rg){let o="",i=0;x.replace(rg,(m,...a)=>{const off=a[a.length-2];o+=esc(x.slice(i,off))+"<mark>"+esc(m)+"</mark>";i=off+m.length;return m});return o+esc(x.slice(i))}
 
 function mhSections(secs){
   const f=document.createDocumentFragment();
@@ -698,21 +744,50 @@ function hl(t){
   const r=new RegExp("\\b("+terms.map(x=>escRe(esc(x))).join("|")+")\\w*","gi");
   return h.replace(r,"<mark>$&</mark>");
 }
-function more(){
-  const old=bsRes.querySelector(".more");if(old)old.remove();
-  const f=document.createDocumentFragment();let prevB=shown?hits[shown-1][0]:-1;
-  const end=Math.min(hits.length,shown+200);
-  for(;shown<end;shown++){
-    const [b,c,vv,t]=hits[shown];
-    if(b!==prevB){const n=hits.filter(h=>h[0]===b).length;f.append(el("h4","bsb",`${BOOKS[b][1]} · ${n}`));prevB=b}
-    const btn=el("button","hit");btn.dataset.b=b;btn.dataset.c=c;btn.dataset.v=vv;
-    btn.innerHTML=`<span class="hr">${esc(BOOKS[b][1])} ${c}:${vv}</span> ${hl(t)}`;
-    f.append(btn);
-  }
-  bsRes.append(f);
-  if(shown<hits.length){const m=el("button","more",`Show more (${(hits.length-shown).toLocaleString()} left)`);m.onclick=more;bsRes.append(m)}
+/* list of verse hits [book,ch,v,text], 200 at a time, grouped by book */
+function showHits(box,hs,fmt){
+  let shown=0;
+  const more=()=>{
+    const old=box.querySelector(".more");if(old)old.remove();
+    const f=document.createDocumentFragment();let prevB=shown?hs[shown-1][0]:-1;
+    const end=Math.min(hs.length,shown+200);
+    for(;shown<end;shown++){
+      const [b,c,vv,t]=hs[shown];
+      if(b!==prevB){const n=hs.filter(h=>h[0]===b).length;f.append(el("h4","bsb",`${BOOKS[b][1]} · ${n}`));prevB=b}
+      const btn=el("button","hit");btn.dataset.b=b;btn.dataset.c=c;btn.dataset.v=vv;
+      btn.innerHTML=`<span class="hr">${esc(BOOKS[b][1])} ${c}:${vv}</span> ${fmt(t,hs[shown])}`;
+      f.append(btn);
+    }
+    box.append(f);
+    if(shown<hs.length){const m=el("button","more",`Show more (${(hs.length-shown).toLocaleString()} left)`);m.onclick=more;box.append(m)}
+  };
+  more();
 }
-bsRes.addEventListener("click",e=>{const h=e.target.closest(".hit");if(h)openFree(BOOKS[+h.dataset.b][1],+h.dataset.c,+h.dataset.v)});
+function more(){showHits(bsRes,hits,hl)}
+document.addEventListener("click",e=>{const h=e.target.closest(".hit");if(h&&(bsRes.contains(h)||sBody.contains(h)))openFree(BOOKS[+h.dataset.b][1],+h.dataset.c,+h.dataset.v)});
+
+/* ---------- Highlight words in the reader to find them in every verse ---------- */
+const selFind=$("selFind");let selText="";
+const selNow=()=>{const s=window.getSelection();if(!s||s.isCollapsed||!s.rangeCount)return "";const r=s.getRangeAt(0);if(!rText.contains(r.commonAncestorContainer))return "";return s.toString().replace(/[\s\u00a0]+/g," ").replace(/^[^A-Za-z']+|[^A-Za-z']+$/g,"").trim()};
+document.addEventListener("selectionchange",()=>{
+  const t=reader.hidden?"":selNow();
+  if(t.length>=2&&t.length<=80){selText=t;selFind.textContent=`Find “${t.length>30?t.slice(0,30)+"…":t}” in every verse`;selFind.hidden=false}
+  else selFind.hidden=true;
+});
+selFind.addEventListener("pointerdown",e=>e.preventDefault());
+selFind.onclick=()=>findEverywhere(selText);
+async function findEverywhere(t){
+  selFind.hidden=true;window.getSelection().removeAllRanges();
+  const phrase=/\s/.test(t);
+  openSheet(`“${t}” · every verse`,`Every verse in the ${VER[st.ver]} with ${phrase?"these exact words":"this word"}.`);
+  sBody.append(el("p","loading","Searching…"));
+  let L;try{L=await verseIndex(st.ver)}catch(e){sBody.replaceChildren(el("p","loading","Couldn’t load the search index. Try again."));return}
+  const re=new RegExp("\\b"+escRe(t).replace(/ /g,"[\\s,;:.!?’'\"“”]+")+"\\b","i"),hs=[];
+  for(const line of L){const a=line.indexOf("|"),b=line.indexOf("|",a+1),c=line.indexOf("|",b+1),x=line.slice(c+1);if(re.test(x))hs.push([+line.slice(0,a),+line.slice(a+1,b),+line.slice(b+1,c),x])}
+  sBody.replaceChildren(el("p","cinfo",hs.length?nBooks(hs)+".":"No verses found."));
+  const rg=new RegExp(re.source,"gi"),list=el("div","clist");sBody.append(list);
+  showHits(list,hs,x=>markRe(x,rg));
+}
 }
 
 /* ---------- Offline: save every file on this device ---------- */
