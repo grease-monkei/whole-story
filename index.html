@@ -9,6 +9,12 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Whole Story">
+<meta name="description" content="A free Bible app made by Tim: the whole Bible in story order, four translations, Hebrew and Greek word study, commentary and read-aloud. Works with no internet.">
+<meta property="og:title" content="The Whole Story · a Bible app made by Tim">
+<meta property="og:description" content="The whole Bible in story order. Free, and works with no internet once it’s on your phone. Tap to get it.">
+<meta property="og:image" content="https://grease-monkei.github.io/whole-story/icon-512.png">
+<meta property="og:url" content="https://grease-monkei.github.io/whole-story/">
+<meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
@@ -147,12 +153,21 @@ body.lock{overflow:hidden}
 .wchips button.on{background:var(--lapis);color:#fff;border-color:var(--lapis)}
 .clist .hit{font-size:.92rem}
 .offline{font-size:.85rem;color:var(--muted);margin:12px 0 0;min-height:1.2em}
+.inst{background:var(--gold-soft);border-bottom:1px solid var(--line)}
+.instIn{display:flex;gap:14px;align-items:flex-start;padding-block:14px}
+.instIn img{border-radius:12px;flex:none}
+.instTx{min-width:0}
+.instTx p{margin:0 0 6px}
+.instH{font-weight:700;font-size:1.05rem}
+.instB{display:flex;gap:8px;margin-top:8px}
+.instB button{min-height:40px}
 footer ul{padding-left:18px;margin:6px 0 12px}
 footer li{margin:0 0 4px}
 @media (max-width:480px){.bar label{display:none}.rtools button{flex:1 1 auto}.rbar{gap:6px}.rbar button{padding:6px 8px}}
 </style>
 </head>
 <body>
+<section id="inst" class="inst" hidden aria-label="Get the app"><div class="wrap instIn"><img src="icon-192.png" alt="" width="52" height="52"><div class="instTx"><p class="instH">Get The Whole Story on your phone</p><p>A free Bible app made by Tim. Once it’s on your home screen it works with no internet.</p><p id="instHow"></p><div class="instB"><button id="instGo" class="primary" hidden>Install</button><button id="instNo">Not now</button></div></div></div></section>
 <header>
   <div class="wrap">
     <div class="bar">
@@ -877,6 +892,25 @@ async function saveAll(){
   }
 }
 window.addEventListener("load",()=>setTimeout(saveAll,800));
+})();
+
+/* ---------- Install banner: shown when someone opens the shared link in a browser ---------- */
+(()=>{
+const box=document.getElementById("inst");if(!box)return;
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+let dismissed=false;try{dismissed=localStorage.getItem("wholestory:inst")==="no"}catch(e){}
+if(standalone||dismissed)return;
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+const safari=ios&&!/CriOS|FxiOS|EdgiOS|GSA/.test(ua);
+const how=document.getElementById("instHow"),go=document.getElementById("instGo");
+if(ios)how.innerHTML=safari?"Tap the <b>Share</b> button <span aria-hidden=\"true\">⎋</span> at the bottom of Safari, then <b>Add to Home Screen</b>.":"Open this link in <b>Safari</b>, tap <b>Share</b>, then <b>Add to Home Screen</b>.";
+else how.innerHTML="Tap the browser’s <b>⋮</b> menu, then <b>Install app</b> or <b>Add to Home screen</b>.";
+let ev=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;go.hidden=false;how.textContent="Tap Install to add it to your home screen."});
+go.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;go.hidden=true;if(r.outcome==="accepted")box.hidden=true};
+window.addEventListener("appinstalled",()=>{box.hidden=true});
+document.getElementById("instNo").onclick=()=>{box.hidden=true;try{localStorage.setItem("wholestory:inst","no")}catch(e){}};
+box.hidden=false;
 })();
 </script>
 </body>
