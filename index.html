@@ -138,6 +138,8 @@ body.lock{overflow:hidden}
 .more{width:100%;min-height:44px;margin-top:6px}
 #rVer{min-height:40px;font:inherit;font-size:.9rem;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
 .selfind{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:46px;padding:10px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v.speaking{background:var(--gold-soft);border-radius:6px;box-shadow:0 0 0 4px var(--gold-soft)}
+#rPlay{min-width:96px}
 .cinfo{color:var(--muted);margin:4px 0 10px}
 .wchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .wchips button{min-height:34px;padding:4px 10px;font-size:.88rem;border-radius:999px}
@@ -191,7 +193,7 @@ footer li{margin:0 0 4px}
   </div>
   <div class="rscroll" id="rScroll"><div class="rwrap">
     <p class="hint" id="rHint"></p>
-    <div class="rtools"><button id="rExplain">Explain this chapter</button><select id="rVer" aria-label="Translation"><option value="kjv">KJV · King James</option><option value="bsb">BSB · Berean Standard</option><option value="web">WEB · World English</option><option value="asv">ASV · American Standard</option></select><a id="rExt" target="_blank" rel="noopener"></a></div>
+    <div class="rtools"><button id="rPlay" aria-pressed="false">▶ Listen</button><button id="rExplain">Explain this chapter</button><select id="rVer" aria-label="Translation"><option value="kjv">KJV · King James</option><option value="bsb">BSB · Berean Standard</option><option value="web">WEB · World English</option><option value="asv">ASV · American Standard</option></select><a id="rExt" target="_blank" rel="noopener"></a></div>
     <div id="rText" class="rtext"></div>
     <div class="rnav"><button id="rPrev">‹ Previous</button><span id="rPos"></span><button id="rNext">Next ›</button></div>
   </div></div>
@@ -473,6 +475,7 @@ async function loadSeg(){
   syncVer();
   $("rScroll").scrollTop=0;closeSheet();
   const tok=cur.tok={};
+  ttsSegStart();
   cur.verses=[];rText.innerHTML=`<p class="loading">Loading the text…</p>`;
   try{
     const d=await bookData(st.ver,r.book);
@@ -483,6 +486,7 @@ async function loadSeg(){
     if(!ch){rText.innerHTML=`<p class="loading">That chapter isn’t in ${VER[st.ver]}.</p>`;return}
     cur.verses=ch.filter(([n])=>n>=g.a&&(!g.b||n<=g.b)).map(([n,t])=>({v:n,toks:t,t:plainT(t)}));
     renderVerses(cur.verses,g.a===1&&d.t&&d.t[g.c]);
+    ttsSegReady();
     if(cur.hl){const p=rText.querySelector(`.v[data-v="${cur.hl}"]`);if(p){p.classList.add("on");p.scrollIntoView({block:"center"})}cur.hl=null}
   }catch(e){
     if(cur.tok===tok)rText.innerHTML=`<p class="loading">Couldn’t load the text. Check your connection and tap Next or Back to try again.</p>`;
@@ -508,7 +512,7 @@ function openFree(book,c,v){
   showReader();loadSeg();
 }
 function closeReader(){
-  closeSheet();reader.hidden=true;document.body.classList.remove("lock");
+  ttsStop();closeSheet();reader.hidden=true;document.body.classList.remove("lock");
   if(cur&&cur.row){const li=cur.row.closest(".ev");li.querySelector("details").open=true;cur.row.scrollIntoView({block:"center"})}
 }
 function syncDone(){if(!cur.key)return;const on=!!st.read[cur.key],b=$("rDone");b.textContent=on?"Read ✓":"Mark read";b.classList.toggle("isread",on);b.classList.toggle("primary",!on)}
@@ -544,6 +548,64 @@ contClone.addEventListener("click",()=>{
   if(!row)row=all.find(x=>!st.read[x.dataset.key]);
   if(row)openReader(row);
 });
+
+/* ---------- Listen: read the passage aloud with the phone's own voice (works offline) ---------- */
+const synth=window.speechSynthesis,playBtn=$("rPlay");
+let playing=false,gen=0,wake=null;
+if(!synth||!window.SpeechSynthesisUtterance)playBtn.hidden=true;
+function pickVoice(){
+  const vs=(synth.getVoices()||[]).filter(v=>/^en[-_]/i.test(v.lang));
+  const score=v=>(/(premium|enhanced|natural|neural)/i.test(v.name)?8:0)+(/google|samantha|daniel|karen|moira|serena|aria|jenny|guy/i.test(v.name)?3:0)+(v.localService?2:0)+(/en[-_](us|gb)/i.test(v.lang)?1:0);
+  return vs.sort((a,b)=>score(b)-score(a))[0]||null;
+}
+const sayRef=()=>{const r=cur.parsed,g=r.segs[cur.i];return `${r.book==="Psalm"?"Psalm":r.book}, chapter ${g.c}`+(g.a>1||g.b?`, verse ${g.a}`:"")};
+function syncPlay(){playBtn.textContent=playing?"❚❚ Stop":"▶ Listen";playBtn.classList.toggle("primary",playing);playBtn.setAttribute("aria-pressed",playing)}
+async function keepAwake(on){
+  try{if(on&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request("screen");wake.addEventListener("release",()=>{wake=null})}
+  else if(!on&&wake){await wake.release();wake=null}}catch(e){}
+}
+function clearSpeaking(){rText.querySelectorAll(".speaking").forEach(x=>x.classList.remove("speaking"))}
+function speakSeg(){
+  const my=++gen;synth.cancel();clearSpeaking();
+  const voice=pickVoice(),items=[{t:sayRef()},...cur.verses.map(v=>({v:v.v,t:v.t.replace(/[¶\[\]]/g,"")}))];
+  let k=0;
+  const next=()=>{
+    if(my!==gen||!playing)return;
+    clearSpeaking();
+    if(k>=items.length){ttsAdvance();return}
+    const it=items[k++];
+    if(it.v){const p=rText.querySelector(`.v[data-v="${it.v}"]`);if(p){p.classList.add("speaking");p.scrollIntoView({block:"center",behavior:"smooth"})}}
+    const u=new SpeechSynthesisUtterance(it.t);
+    if(voice){u.voice=voice;u.lang=voice.lang}else u.lang="en-US";
+    u.rate=.95;
+    u.onend=()=>setTimeout(next,it.v?150:400);
+    u.onerror=e=>{if(my===gen&&e.error!=="interrupted"&&e.error!=="canceled")setTimeout(next,150)};
+    synth.speak(u);
+  };
+  next();
+}
+/* after the last verse, carry on to the next part or passage, like an audiobook */
+function ttsAdvance(){
+  const r=cur.parsed,free=!cur.key;
+  if(free){if(cur.nch&&r.segs[0].c>=cur.nch){ttsStop();return}}
+  else{const all=rows(),ix=all.findIndex(x=>x.dataset.key===cur.key);if(cur.i>=r.segs.length-1&&ix===all.length-1){ttsStop();return}}
+  $("rNext").onclick();
+}
+function ttsSegStart(){if(playing){gen++;synth.cancel();clearSpeaking()}}
+function ttsSegReady(){if(playing)speakSeg()}
+function ttsStop(){if(!synth)return;playing=false;gen++;synth.cancel();clearSpeaking();syncPlay();keepAwake(false)}
+playBtn.onclick=()=>{
+  if(playing){ttsStop();return}
+  if(!cur||!cur.verses.length)return;
+  playing=true;syncPlay();keepAwake(true);
+  // start from the verse at the top of the screen
+  const sc=$("rScroll").scrollTop,first=[...rText.querySelectorAll(".v")].find(p=>p.offsetTop+p.offsetHeight>sc+40);
+  const from=first?+first.dataset.v:0;
+  if(from&&from!==cur.verses[0].v){const keep=cur.verses;cur.verses=keep.filter(v=>v.v>=from);speakSeg();cur.verses=keep}else speakSeg();
+};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&playing)keepAwake(true)});
+if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>{};
+syncPlay();
 
 /* ---------- Study sheet ---------- */
 function clearMarks(){rText.querySelectorAll(".on").forEach(x=>x.classList.remove("on"))}
