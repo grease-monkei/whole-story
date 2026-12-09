@@ -152,6 +152,18 @@ body.lock{overflow:hidden}
 .wchips .wmore{border-style:dashed}
 .wchips button.on{background:var(--lapis);color:#fff;border-color:var(--lapis)}
 .clist .hit{font-size:.92rem}
+.about{margin:0 0 6px}
+.about h3{font-size:1.25rem;margin:0 0 6px;text-wrap:balance}
+.about .fam{margin:4px 0;line-height:1.7}
+.about .fam b{font-weight:600;color:var(--muted);font-size:.85rem;letter-spacing:.02em;margin-right:4px}
+.about .ent{border:0;background:none;padding:0 2px;min-height:0;font:inherit;color:var(--lapis);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.about .sum p,.about .isbe p{margin:0 0 10px;line-height:1.6}
+#sBody a[data-r]{color:var(--lapis);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.about details{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface)}
+.about summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.about .isbe{font-size:.94rem}
+.about .src{color:var(--muted);font-size:.8rem;margin:6px 0 0}
+.about .map{display:inline-block;margin:4px 0 8px;color:var(--lapis)}
 .offline{font-size:.85rem;color:var(--muted);margin:12px 0 0;min-height:1.2em}
 .inst{background:var(--gold-soft);border-bottom:1px solid var(--line)}
 .instIn{display:flex;gap:14px;align-items:flex-start;padding-block:14px}
@@ -188,7 +200,7 @@ footer li{margin:0 0 4px}
   <section class="intro">
     <h2>From creation to new creation</h2>
     <p>Read the Bible in the order its story happens. At each event, you’ll find the main account first, then every other passage that tells, sings, or explains the same moment.</p>
-    <p>Tap a passage to read it right here, in the King James, Berean Standard, World English or American Standard Version. While reading, tap any word to see the Hebrew or Greek behind it and every verse that uses it, highlight a few words to find them across the whole Bible, or tap a verse number for Matthew Henry’s commentary. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
+    <p>Tap a passage to read it right here, in the King James, Berean Standard, World English or American Standard Version. While reading, tap any word to see the Hebrew or Greek behind it and every verse that uses it, tap a name or thing (Bethel, Ahab, the ephod) to learn who or what it was, highlight a few words to find them across the whole Bible, or tap a verse number for Matthew Henry’s commentary. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
     <div class="tools">
       <button class="primary" id="cont">Continue reading</button>
       <input type="search" id="q" placeholder="Find an event, or search every verse" aria-label="Find an event, or search every verse">
@@ -198,7 +210,7 @@ footer li{margin:0 0 4px}
   <div id="story"></div>
   <p class="empty" id="none" hidden>No events match that search. Try a book name like “Isaiah” or an event like “flood.”</p>
   <section id="bs" class="bsearch" hidden aria-live="polite"><button id="bsGo" class="primary"></button><p id="bsInfo"></p><div id="bsRes"></div></section>
-  <footer><p>Built-in sources, all public domain:</p><ul><li><b>King James Version</b> with Strong’s numbers: eBible.org “eng-kjv2006” edition. Public domain.</li><li><b>Berean Standard Bible</b>: BereanBible.com. Dedicated to the public domain in 2023.</li><li><b>World English Bible</b>: eBible.org “eng-web”. Public domain.</li><li><b>American Standard Version</b> (1901): eBible.org “eng-asv”. Public domain.</li><li><b>Strong’s Hebrew and Greek dictionaries</b> (James Strong, 1890): Open Scriptures, github.com/openscriptures/strongs. Public domain.</li><li><b>Matthew Henry’s Concise Commentary</b> (1706): CrossWire SWORD module MHCC, from CCEL.org. Public domain.</li></ul><p>“Ask Claude for more” answers are written by Claude, so check them against a trusted study Bible. The “Open in” links go to Bible Gateway. Your progress is saved on this device only.</p></footer>
+  <footer><p>Built-in sources, all public domain:</p><ul><li><b>King James Version</b> with Strong’s numbers: eBible.org “eng-kjv2006” edition. Public domain.</li><li><b>Berean Standard Bible</b>: BereanBible.com. Dedicated to the public domain in 2023.</li><li><b>World English Bible</b>: eBible.org “eng-web”. Public domain.</li><li><b>American Standard Version</b> (1901): eBible.org “eng-asv”. Public domain.</li><li><b>Strong’s Hebrew and Greek dictionaries</b> (James Strong, 1890): Open Scriptures, github.com/openscriptures/strongs. Public domain.</li><li><b>Matthew Henry’s Concise Commentary</b> (1706): CrossWire SWORD module MHCC, from CCEL.org. Public domain.</li><li><b>International Standard Bible Encyclopedia</b> (James Orr, ed., 1915): CrossWire SWORD module ISBE. Public domain.</li><li><b>Easton’s Bible Dictionary</b> (M. G. Easton, 1897). Public domain.</li><li><b>People and places</b>: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with map points from OpenBible.info.</li></ul><p>“Ask Claude for more” answers are written by Claude, so check them against a trusted study Bible. The “Open in” links go to Bible Gateway. Your progress is saved on this device only.</p></footer>
 </main>
 
 <div id="reader" class="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rTitle">
@@ -681,16 +693,18 @@ async function lookupWord(span){
   openSheet(`“${word}” · ${where}`,"From Strong’s Exhaustive Concordance (public domain).");
   const nums=(span.dataset.s||"").split(",").filter(Boolean);
   const lang=cur.parsed.nt?"Greek":"Hebrew";
+  const about=el("div","about");sBody.append(about);
+  if(!span.classList.contains("add"))fillAbout(about,word,v);
   if(!nums.length){
     sBody.append(el("p",null,span.classList.contains("add")
       ?`The translators added “${word}” to make the English read smoothly. There’s no ${lang} word behind it, which is why the KJV prints it in italics.`
       :st.ver!=="kjv"?`“${word}” isn’t linked to a ${lang} word in the ${VER[st.ver]}. Tap a nearby word, or switch to KJV, where every word is linked.`
       :`There’s no separate ${lang} word behind “${word}” here. It’s part of how the translators rendered the words around it. Tap a nearby word to see the original.`));
   }else{
-    sBody.append(el("p","loading","Looking it up…"));
+    const ld=el("p","loading","Looking it up…");sBody.append(ld);
     try{
       const ents=await Promise.all(nums.map(strongs));
-      sBody.replaceChildren();
+      ld.remove();
       ents.forEach((e,i)=>{
         if(!e){sBody.append(el("p",null,`Strong’s ${nums[i]} wasn’t found.`));return}
         if(i)sBody.append(el("hr"));
@@ -700,13 +714,116 @@ async function lookupWord(span){
         [["Meaning",e.s],["Root",e.d],["How the KJV translates it",e.k]].forEach(([h,t])=>{if(t)sBody.append(el("h4",null,h),el("p",null,String(t).trim()))});
         sBody.append(concButton(nums[i],e));
       });
-    }catch(err){sBody.replaceChildren(el("p","loading","Couldn’t load the dictionary. Check your connection and tap the word again."));return}
+    }catch(err){ld.textContent="Couldn’t load the dictionary. Check your connection and tap the word again.";return}
   }
   const vt=v?verseText(v):"";
   sBody.append(askButton("Ask Claude for more",`Word study for a Bible reader. In the King James Version, ${kjvName(cur.parsed.book)} ${cur.parsed.segs[cur.i].c}:${v} reads: "${vt}"
 The reader tapped the English word "${word}"${nums.length?` (Strong's ${nums.join(", ")})`:""}. Explain the ${lang} word behind it in plain language: what it means, how it is used elsewhere in Scripture with 2-3 references, and what it adds to this verse. If there is no word behind it in the original, say so and explain why the translators supplied it.
 About 150 words in short paragraphs separated by blank lines. No headings, bullet points or markdown.`));
 }
+
+/* ---------- About: who a person was, what a place or thing was (Theographic + Easton + ISBE) ---------- */
+const STOPW=new Set("of in he for his a all have will as by on come one before also so let go no because or put forth give take two bring set sent again mine about see hundred how three seven first five yea four twenty very well ten nothing concerning tell bear right left old saw cast fall end die dwell deliver save rest way time place side day hand thing things more much shall unto upon them they their there this that with from what when which who whom were been into out up down".split(" "));
+let dictIdx=null;
+const dIdx=()=>dictIdx||(dictIdx=getJSON("data/dict/index.json").then(a=>new Set(a)).catch(e=>{dictIdx=null;throw e}));
+const dictChunk=k=>getJSON(`data/dict/${k.replace(/[^a-z]/g,"").slice(0,2).padEnd(2,"_")}.json`);
+const entGet=id=>getJSON(`data/ent/${Math.floor(+id.slice(1)/200)}.json`).then(d=>d[id]);
+const akas=r=>(Array.isArray(r.aka)?r.aka:String(r.aka||"").split(/,\s*/)).filter(Boolean);
+const yr=y=>{y=+y;return y<0?`${-y} BC`:`AD ${y}`};
+async function findEnt(word,v){
+  if(!v)return null;
+  const d=await getJSON(`data/who/${CODE[cur.parsed.book]}.json`).catch(()=>({}));
+  const L=d[`${cur.parsed.segs[cur.i].c}.${v}`]||[];
+  const w=word.toLowerCase().replace(/'s$/,"");
+  const hit=L.find(x=>x[0].toLowerCase().replace(/'s$/,"")===w);
+  if(hit)return hit[1];
+  for(const [,id] of L){
+    const r=await entGet(id);if(!r)continue;
+    const names=[r.n,r.w,...akas(r)].map(x=>String(x).toLowerCase());
+    if(names.some(n=>n===w||n.split(/[\s-]+/).includes(w)))return id;
+  }
+  if(/^(jehovah|yahweh)$/.test(w)){const g=L.find(x=>/^(lord|god)$/i.test(x[0]));if(g)return g[1]}
+  return null;
+}
+async function dictKey(word){
+  const w=word.toLowerCase().replace(/'s$/,"");
+  if(w.length<3||STOPW.has(w))return null;
+  const idx=await dIdx();
+  for(const k of [w,w.replace(/ies$/,"y"),w.replace(/es$/,""),w.replace(/s$/,"")])if(k.length>=3&&!STOPW.has(k)&&idx.has(k))return k;
+  return null;
+}
+async function fillAbout(box,word,v){
+  try{
+    const id=await findEnt(word,v);
+    if(id){await renderEnt(box,id);return}
+    const k=await dictKey(word);
+    if(k)await renderThing(box,k);
+  }catch(e){}
+}
+function famLine(label,list){
+  if(!list||!list.length)return null;
+  const p=el("p","fam");p.append(el("b",null,label));
+  list.forEach(([n,id],i)=>{if(i)p.append(", ");const b=el("button","ent",n);b.dataset.id=id;p.append(b)});
+  return p;
+}
+function eastonBlock(d){const s=el("div","sum");s.innerHTML=d.e.join("<hr>");return [s,el("p","src","Easton’s Bible Dictionary (1897)")]}
+function isbeBlock(d,open){
+  const det=el("details"),sm=el("summary",null,`Full encyclopedia article: ${d.t}`);det.append(sm);
+  const fill=()=>{if(det.dataset.done)return;det.dataset.done=1;const x=el("div","isbe");x.innerHTML=d.i.join("<hr>");det.append(x,el("p","src","International Standard Bible Encyclopedia (1915). One article can cover everyone or everywhere with this name."))};
+  det.addEventListener("toggle",()=>{if(det.open)fill()});
+  if(open){det.open=true;fill()}
+  return det;
+}
+async function renderEnt(box,id){
+  const r=await entGet(id);if(!r||!box.isConnected)return null;
+  const f=document.createDocumentFragment();
+  f.append(el("h3",null,r.n));
+  const chips=el("div","chips"),add=t=>{if(t)chips.append(el("span","chip",t))};
+  if(r.k==="person"){add("Person");add(r.g);if(r.by||r.dy)add([r.by&&`born c. ${yr(r.by)}`,r.dy&&`died c. ${yr(r.dy)}`].filter(Boolean).join(" · "))}
+  else{add("Place");add(r.fs||r.ft)}
+  f.append(chips);
+  if(akas(r).length)f.append(el("p","fam","Also called "+akas(r).join(", ")));
+  [["Father",r.fa],["Mother",r.mo],["Married to",r.sp],["Children",r.ch],["Brothers and sisters",r.sib],["Born in",r.bp],["Died in",r.dp]].forEach(([l,x])=>{const p=famLine(l,x);if(p)f.append(p)});
+  if(r.k==="place"){
+    if(r.cm)f.append(el("p","fam","Today: "+r.cm));
+    if(r.lat&&r.lon){const a=el("a","map","Show on a map ↗");a.href=`https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}`;a.target="_blank";a.rel="noopener";f.append(a)}
+  }
+  if(r.s){const s=el("div","sum");s.innerHTML=r.s;f.append(s,el("p","src","Easton’s Bible Dictionary (1897)"))}
+  if(r.v){const vs=r.v.split(" "),w=el("div","ask"),b=el("button","primary",`Every verse that mentions ${r.n} (${vs.length.toLocaleString()}) ›`);b.onclick=()=>entVerses(r,vs);w.append(b);f.append(w)}
+  if(r.d){const d=(await dictChunk(r.d).catch(()=>({})))[r.d];if(d){if(!r.s&&d.e)f.append(...eastonBlock(d));if(d.i)f.append(isbeBlock(d,false))}}
+  if(!box.isConnected)return null;
+  box.replaceChildren(f);if(box.nextSibling)box.after(el("hr"));
+  return r;
+}
+async function renderThing(box,k){
+  const d=(await dictChunk(k))[k];if(!d||!box.isConnected)return;
+  const f=document.createDocumentFragment();
+  f.append(el("h3",null,d.t));
+  const c=el("div","chips");c.append(el("span","chip","Bible dictionary"));f.append(c);
+  if(d.e)f.append(...eastonBlock(d));
+  if(d.i)f.append(isbeBlock(d,!d.e));
+  box.replaceChildren(f);if(box.nextSibling)box.after(el("hr"));
+}
+async function openEnt(id){
+  openSheet("Loading…","");
+  const box=el("div","about");sBody.append(box);
+  const r=await renderEnt(box,id);
+  if(r)$("sTitle").textContent=r.n;
+}
+async function entVerses(r,vs){
+  openSheet(`${r.n} · every verse`,`Every verse that mentions ${r.n}. Shown in the ${VER[st.ver]}.`);
+  sBody.append(el("p","loading","Finding every verse…"));
+  let M;try{M=await textMap(st.ver)}catch(err){sBody.replaceChildren(el("p","loading","Couldn’t load the verses. Check your connection and try again."));return}
+  const hs=vs.map(x=>x.split(".").map(Number));
+  const list=el("div","clist");
+  sBody.replaceChildren(el("p","cinfo",nBooks(hs)+"."),list);
+  showHits(list,hs.map(([b,c,v])=>[b,c,v,M.get(`${b}.${c}.${v}`)||""]),t=>markWords(t,[...new Set([r.w,r.n,...akas(r)].filter(Boolean))]));
+}
+document.addEventListener("click",e=>{
+  const en=e.target.closest(".ent");if(en&&sBody.contains(en)){openEnt(en.dataset.id);return}
+  const a=e.target.closest("a[data-r]");
+  if(a&&sBody.contains(a)){e.preventDefault();const [b,c,v]=a.dataset.r.split(".").map(Number);closeSheet();openFree(BOOKS[b][1],c,v)}
+});
 
 /* ---------- Every verse with the same Hebrew/Greek word (KJV concordance) ---------- */
 const concData=num=>{const n=+num.slice(1);return getJSON(`data/conc/${num[0]}${Math.floor((n-1)/500)}.json`).then(d=>d[num])};
