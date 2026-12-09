@@ -152,6 +152,19 @@ body.lock{overflow:hidden}
 .wchips .wmore{border-style:dashed}
 .wchips button.on{background:var(--lapis);color:#fff;border-color:var(--lapis)}
 .clist .hit{font-size:.92rem}
+.cpick{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;margin:0 0 10px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.cpick button{flex:0 0 auto;min-height:34px;padding:4px 12px;font-size:.88rem;border-radius:999px;white-space:nowrap}
+.cpick button.on{background:var(--lapis);color:#fff;border-color:var(--lapis)}
+.cbody p{margin:0 0 10px;line-height:1.6}
+.cbody h5{font-size:1rem;margin:14px 0 6px}
+.cbody sup{font-size:.7em;color:var(--muted)}
+.cnote{color:var(--muted);font-size:.85rem;margin:0 0 10px}
+.keep{margin:16px 0 4px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface)}
+.keep summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.keep label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.keep label:first-of-type{border-top:0}
+.keep input{margin-top:4px;width:18px;height:18px;flex:0 0 auto}
+.keep small{display:block;color:var(--muted)}
 .about{margin:0 0 6px}
 .about h3{font-size:1.25rem;margin:0 0 6px;text-wrap:balance}
 .about .fam{margin:4px 0;line-height:1.7}
@@ -200,7 +213,7 @@ footer li{margin:0 0 4px}
   <section class="intro">
     <h2>From creation to new creation</h2>
     <p>Read the Bible in the order its story happens. At each event, you’ll find the main account first, then every other passage that tells, sings, or explains the same moment.</p>
-    <p>Tap a passage to read it right here, in the King James, Berean Standard, World English or American Standard Version. While reading, tap a name or thing (Bethel, Ahab, the ephod) to learn who or what it was, press and hold any word to see the Hebrew or Greek behind it and every verse that uses it, highlight a few words to find them across the whole Bible, or tap a verse number for Matthew Henry’s commentary. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
+    <p>Tap a passage to read it right here, in the King James, Berean Standard, World English or American Standard Version. While reading, tap a name or thing (Bethel, Ahab, the ephod) to learn who or what it was, press and hold any word to see the Hebrew or Greek behind it and every verse that uses it, highlight a few words to find them across the whole Bible, or tap a verse number for commentary from Matthew Henry, Jamieson-Fausset-Brown, Barnes, Clarke, Wesley and others. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
     <div class="tools">
       <button class="primary" id="cont">Continue reading</button>
       <input type="search" id="q" placeholder="Find an event, or search every verse" aria-label="Find an event, or search every verse">
@@ -210,7 +223,7 @@ footer li{margin:0 0 4px}
   <div id="story"></div>
   <p class="empty" id="none" hidden>No events match that search. Try a book name like “Isaiah” or an event like “flood.”</p>
   <section id="bs" class="bsearch" hidden aria-live="polite"><button id="bsGo" class="primary"></button><p id="bsInfo"></p><div id="bsRes"></div></section>
-  <footer><p>Built-in sources, all public domain:</p><ul><li><b>King James Version</b> with Strong’s numbers: eBible.org “eng-kjv2006” edition. Public domain.</li><li><b>Berean Standard Bible</b>: BereanBible.com. Dedicated to the public domain in 2023.</li><li><b>World English Bible</b>: eBible.org “eng-web”. Public domain.</li><li><b>American Standard Version</b> (1901): eBible.org “eng-asv”. Public domain.</li><li><b>Strong’s Hebrew and Greek dictionaries</b> (James Strong, 1890): Open Scriptures, github.com/openscriptures/strongs. Public domain.</li><li><b>Matthew Henry’s Concise Commentary</b> (1706): CrossWire SWORD module MHCC, from CCEL.org. Public domain.</li><li><b>International Standard Bible Encyclopedia</b> (James Orr, ed., 1915): CrossWire SWORD module ISBE. Public domain.</li><li><b>Easton’s Bible Dictionary</b> (M. G. Easton, 1897). Public domain.</li><li><b>People and places</b>: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with map points from OpenBible.info.</li></ul><p>“Ask Claude for more” answers are written by Claude, so check them against a trusted study Bible. The “Open in” links go to Bible Gateway. Your progress is saved on this device only.</p></footer>
+  <footer><p>Built-in sources, all public domain:</p><ul><li><b>King James Version</b> with Strong’s numbers: eBible.org “eng-kjv2006” edition. Public domain.</li><li><b>Berean Standard Bible</b>: BereanBible.com. Dedicated to the public domain in 2023.</li><li><b>World English Bible</b>: eBible.org “eng-web”. Public domain.</li><li><b>American Standard Version</b> (1901): eBible.org “eng-asv”. Public domain.</li><li><b>Strong’s Hebrew and Greek dictionaries</b> (James Strong, 1890): Open Scriptures, github.com/openscriptures/strongs. Public domain.</li><li><b>Matthew Henry’s Concise Commentary</b> (1706): CrossWire SWORD module MHCC, from CCEL.org. Public domain.</li><li><b>More commentaries</b>, all public domain, from CrossWire SWORD modules: Matthew Henry’s Complete Commentary; Jamieson-Fausset-Brown (1871); Albert Barnes’ Notes on the New Testament; Adam Clarke’s Commentary; John Wesley’s Notes on the Bible; Keil and Delitzsch on the Old Testament; Treasury of Scripture Knowledge.</li><li><b>International Standard Bible Encyclopedia</b> (James Orr, ed., 1915): CrossWire SWORD module ISBE. Public domain.</li><li><b>Easton’s Bible Dictionary</b> (M. G. Easton, 1897). Public domain.</li><li><b>People and places</b>: Theographic Bible Metadata by Robert Rouse (viz.bible), CC BY-SA 4.0, with map points from OpenBible.info.</li></ul><p>“Ask Claude for more” answers are written by Claude, so check them against a trusted study Bible. The “Open in” links go to Bible Gateway. Your progress is saved on this device only.</p></footer>
 </main>
 
 <div id="reader" class="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rTitle">
@@ -357,7 +370,7 @@ E("New heavens and new earth","God dwells with his people; the garden restored."
 
 const KEY="wholestory:v1";
 let st={read:{},tr:"NIV"};
-try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")st={read:p.read||{},tr:p.tr||"NIV",pos:p.pos||{},last:p.last||null,ver:p.ver||"kjv",voice:p.voice||"",rate:p.rate||1}}}catch(e){}
+try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")st={read:p.read||{},tr:p.tr||"NIV",pos:p.pos||{},last:p.last||null,ver:p.ver||"kjv",voice:p.voice||"",rate:p.rate||1,com:p.com||"mhcc"}}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 
 const url=r=>"https://www.biblegateway.com/passage/?search="+encodeURIComponent(r.replace(/–/g,"-"))+"&version="+encodeURIComponent(st.tr);
@@ -482,7 +495,7 @@ function renderVerses(vs,title){
 function syncVer(){
   const k=st.ver==="kjv";
   $("rVer").value=st.ver;
-  $("rHint").textContent="Tap a name or thing to learn who or what it was. Press and hold any word for its Hebrew or Greek and every verse that uses it. Tap a verse number for Matthew Henry’s commentary."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
+  $("rHint").textContent="Tap a name or thing to learn who or what it was. Press and hold any word for its Hebrew or Greek and every verse that uses it. Tap a verse number for commentary: Matthew Henry, JFB, Barnes, Clarke, Wesley and more."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
 }
 
 async function loadSeg(){
@@ -880,50 +893,102 @@ function mhSections(secs){
   secs.forEach(s=>{if(s.h)f.append(el("h4",null,s.h));s.p.forEach(t=>f.append(el("p",null,t)))});
   return f;
 }
+/* ---------- Commentaries: Matthew Henry Concise is built in; the rest are picked in the sheet ---------- */
 const MH_NOTE="Matthew Henry’s Concise Commentary (1706, public domain).";
+const MHCC={id:"mhcc",n:"Matthew Henry (concise)",s:"Henry",note:"Matthew Henry’s Concise Commentary (1706). Always saved on this phone.",mb:4};
+let comList=null;
+const coms=()=>comList||(comList=getJSON("data/com/index.json").then(a=>[MHCC,...a]).catch(e=>{comList=null;return [MHCC]}));
+const comInfo=async id=>(await coms()).find(x=>x.id===id)||MHCC;
+const comData=(id,book)=>getJSON(`data/com/${id}/${CODE[book]}.json`);
+const keptComs=()=>{try{return JSON.parse(localStorage.getItem("wholestory:coms")||"[]")}catch(e){return []}};
+async function comPicker(redo){
+  const row=el("div","cpick"),list=await coms();
+  for(const c of list){const b=el("button",c.id===st.com?"on":null,c.s);b.title=c.n;b.onclick=()=>{st.com=c.id;save();redo()};row.append(b)}
+  setTimeout(()=>{const on=row.querySelector(".on");if(on)row.scrollLeft=on.offsetLeft-row.offsetLeft-40},0);
+  return row;
+}
+async function keepBox(){
+  const det=el("details","keep");det.append(el("summary",null,"Keep on this phone (for offline)"));
+  det.append(el("p","cnote","Ticked ones download in the background and work with no internet. The rest load when you’re online."));
+  const kept=new Set(keptComs());
+  for(const c of await coms()){
+    const lab=el("label"),cb=document.createElement("input");cb.type="checkbox";
+    if(c.id==="mhcc"){cb.checked=true;cb.disabled=true}else cb.checked=kept.has(c.id);
+    cb.onchange=()=>{if(cb.checked)kept.add(c.id);else kept.delete(c.id);try{localStorage.setItem("wholestory:coms",JSON.stringify([...kept]))}catch(e){}if(window.wsOffline)window.wsOffline()};
+    const t=el("span");t.append(el("b",null,c.n+" "),el("small",null,`${c.note} About ${c.mb} MB.`));
+    lab.append(cb,t);det.append(lab);
+  }
+  return det;
+}
+const comFail=c=>el("p","loading",keptComs().includes(c.id)||c.id==="mhcc"?"Couldn’t load the commentary. Check your connection and try again.":`${c.n} isn’t saved on this phone. Connect to the internet, or tick it under “Keep on this phone” below to save it.`);
+function comSection(h){const d=el("div","cbody");d.innerHTML=h;return d}
 async function mhVerse(v){
-  const r=cur.parsed,c=r.segs[cur.i].c;
-  openSheet(`Matthew Henry · ${vRef(v)}`,MH_NOTE);
-  sBody.append(el("p","loading","Loading the commentary…"));
+  const r=cur.parsed,c=r.segs[cur.i].c,info=await comInfo(st.com);
+  openSheet(`${info.s==="Henry"?"Matthew Henry":info.n} · ${vRef(v)}`,info.id==="mhcc"?MH_NOTE:info.note+" Public domain.");
+  sBody.append(await comPicker(()=>mhVerse(v)));
+  const ld=el("p","loading","Loading the commentary…");sBody.append(ld);
   try{
-    const d=await mhData(r.book);
-    let sec=null;
-    for(const s of (d[c]||{s:[]}).s)if(s.v<=v)sec=s;
-    for(let k=c-1;!sec&&k>0;k--){const ss=(d[k]||{s:[]}).s;if(ss.length)sec=ss[ss.length-1]}
-    sBody.replaceChildren();
-    if(!sec)sBody.append(el("p",null,"Matthew Henry has no comment on this verse."));
-    else sBody.append(mhSections([sec]));
+    if(info.id==="mhcc"){
+      const d=await mhData(r.book);
+      let sec=null;
+      for(const s of (d[c]||{s:[]}).s)if(s.v<=v)sec=s;
+      for(let k=c-1;!sec&&k>0;k--){const ss=(d[k]||{s:[]}).s;if(ss.length)sec=ss[ss.length-1]}
+      ld.remove();
+      if(!sec)sBody.append(el("p",null,"Matthew Henry has no comment on this verse."));
+      else sBody.append(mhSections([sec]));
+    }else{
+      let d;try{d=await comData(info.id,r.book)}catch(e){if(e&&e.status===404||/404/.test(String(e)))d={};else throw e}
+      let sec=null;
+      for(const s of d[c]||[])if(s[0]<=v)sec=s;
+      for(let k=c-1;!sec&&k>0&&k>=c-1;k--){const ss=d[k]||[];if(ss.length)sec=ss[ss.length-1]}
+      ld.remove();
+      if(!sec)sBody.append(el("p",null,Object.keys(d).length?`${info.n} has no comment on this verse.`:`${info.n} doesn’t cover ${r.book}.`));
+      else sBody.append(comSection(sec[1]));
+    }
     const all=el("button",null,"Read the whole chapter’s commentary");all.onclick=()=>mhChapter({c,a:1,b:0});
     const aw=el("div","ask");aw.append(all);sBody.append(aw);
-  }catch(e){sBody.replaceChildren(el("p","loading","Couldn’t load the commentary. Check your connection and try again."));return}
+  }catch(e){ld.replaceWith(comFail(info))}
   sBody.append(askButton("Ask Claude for more",`Write a Bible commentary on ${vRef(v)} for an ordinary reader working through the Bible in story order.
 King James text: ${v} ${verseText(v)}
 Cover, in plain language: what it means in its setting and in the flow of the story; any original Hebrew or Greek words that matter (with transliteration); the most important related passages; and how classic commentators read it, noting briefly where Christian traditions understand it differently.
 About 170 words in short paragraphs separated by blank lines. No headings, bullet points or markdown.`));
+  sBody.append(await keepBox());
 }
 async function mhChapter(g){
-  const r=cur.parsed;
-  openSheet(`Matthew Henry · ${segLabel(r,g)}`,MH_NOTE);
-  sBody.append(el("p","loading","Loading the commentary…"));
+  const r=cur.parsed,info=await comInfo(st.com);
+  openSheet(`${info.s==="Henry"?"Matthew Henry":info.n} · ${segLabel(r,g)}`,info.id==="mhcc"?MH_NOTE:info.note+" Public domain.");
+  sBody.append(await comPicker(()=>mhChapter(g)));
+  const ld=el("p","loading","Loading the commentary…");sBody.append(ld);
+  const full=g.a===1&&!g.b;
   try{
-    const d=await mhData(r.book),ch=d[g.c]||{o:[],s:[]};
-    const full=g.a===1&&!g.b;
-    let secs=ch.s;
-    if(!full){let start=0;ch.s.forEach((s,i)=>{if(s.v<=g.a)start=i});secs=ch.s.filter((s,i)=>i>=start&&(!g.b||s.v<=g.b))}
-    sBody.replaceChildren();
-    if(full&&ch.o.length){
-      sBody.append(el("h4",null,"Chapter outline"));
-      const ul=el("ul","outline");ch.o.forEach(([t,rg])=>{const li=el("li",null,t+" ");li.append(el("span","rg",`(${rg})`));ul.append(li)});sBody.append(ul);
+    if(info.id==="mhcc"){
+      const d=await mhData(r.book),ch=d[g.c]||{o:[],s:[]};
+      let secs=ch.s;
+      if(!full){let start=0;ch.s.forEach((s,i)=>{if(s.v<=g.a)start=i});secs=ch.s.filter((s,i)=>i>=start&&(!g.b||s.v<=g.b))}
+      ld.remove();
+      if(full&&ch.o.length){
+        sBody.append(el("h4",null,"Chapter outline"));
+        const ul=el("ul","outline");ch.o.forEach(([t,rg])=>{const li=el("li",null,t+" ");li.append(el("span","rg",`(${rg})`));ul.append(li)});sBody.append(ul);
+      }
+      if(!secs.length)sBody.append(el("p",null,"Matthew Henry has no comment on this passage."));
+      else sBody.append(mhSections(secs));
+    }else{
+      let d;try{d=await comData(info.id,r.book)}catch(e){if(/404/.test(String(e&&(e.status||e.message||e))))d={};else throw e}
+      const ch=d[g.c]||[];
+      let secs=ch;
+      if(!full){let start=0;ch.forEach((s,i)=>{if(s[0]<=g.a)start=i});secs=ch.filter((s,i)=>i>=start&&(!g.b||s[0]<=g.b))}
+      ld.remove();
+      if(!secs.length)sBody.append(el("p",null,Object.keys(d).length?`${info.n} has no comment on this passage.`:`${info.n} doesn’t cover ${r.book}.`));
+      else secs.forEach(s=>sBody.append(comSection(s[1])));
     }
-    if(!secs.length)sBody.append(el("p",null,"Matthew Henry has no comment on this passage."));
-    else sBody.append(mhSections(secs));
-  }catch(e){sBody.replaceChildren(el("p","loading","Couldn’t load the commentary. Check your connection and try again."));return}
+  }catch(e){ld.replaceWith(comFail(info))}
   const text=cur.verses.map(v=>v.v+" "+v.t).join("\n");
   sBody.append(askButton("Ask Claude for more",`Write a Bible commentary on ${segLabel(r,g)} for an ordinary reader working through the Bible in story order.
 King James text:
 ${text.slice(0,12000)}
 Cover, in plain language: what it means in its setting and in the flow of the story; any original Hebrew or Greek words that matter (with transliteration); the most important related passages elsewhere in the Bible; and how classic commentators such as Matthew Henry, John Gill or Adam Clarke read it, noting briefly where Christian traditions understand it differently.
 About 300 words in short paragraphs separated by blank lines. No headings, bullet points or markdown.`));
+  sBody.append(await keepBox());
 }
 
 rText.addEventListener("click",e=>{
@@ -1047,7 +1112,11 @@ async function saveAll(){
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
     const list=await (await fetch("data/files.json",{cache:"no-cache"})).json();
     const c=await caches.open(DATA);
-    const urls=list.map(f=>new URL(f,location.href).href);
+    // commentaries beyond Matthew Henry are saved only when chosen in the app ("Keep on this phone")
+    let keep=[];try{keep=JSON.parse(localStorage.getItem("wholestory:coms")||"[]")}catch(e){}
+    const want=f=>{const m=/^data\/com\/([a-z]+)\//.exec(f);return !m||keep.includes(m[1])};
+    const urls=list.filter(want).map(f=>new URL(f,location.href).href);
+    for(const r of await c.keys()){const m=/\/data\/com\/([a-z]+)\//.exec(r.url);if(m&&!keep.includes(m[1]))await c.delete(r)}
     const keys=new Set((await c.keys()).map(r=>r.url));
     const todo=urls.filter(u=>!keys.has(u));
     let done=urls.length-todo.length,i=0;
@@ -1060,6 +1129,7 @@ async function saveAll(){
     off.textContent=navigator.onLine?"Couldn’t save for offline use yet. Open it again to retry.":"";
   }
 }
+window.wsOffline=saveAll;
 window.addEventListener("load",()=>setTimeout(saveAll,800));
 })();
 
