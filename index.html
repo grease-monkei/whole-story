@@ -200,7 +200,7 @@ footer li{margin:0 0 4px}
   <section class="intro">
     <h2>From creation to new creation</h2>
     <p>Read the Bible in the order its story happens. At each event, you’ll find the main account first, then every other passage that tells, sings, or explains the same moment.</p>
-    <p>Tap a passage to read it right here, in the King James, Berean Standard, World English or American Standard Version. While reading, tap any word to see the Hebrew or Greek behind it and every verse that uses it, tap a name or thing (Bethel, Ahab, the ephod) to learn who or what it was, highlight a few words to find them across the whole Bible, or tap a verse number for Matthew Henry’s commentary. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
+    <p>Tap a passage to read it right here, in the King James, Berean Standard, World English or American Standard Version. While reading, tap a name or thing (Bethel, Ahab, the ephod) to learn who or what it was, press and hold any word to see the Hebrew or Greek behind it and every verse that uses it, highlight a few words to find them across the whole Bible, or tap a verse number for Matthew Henry’s commentary. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
     <div class="tools">
       <button class="primary" id="cont">Continue reading</button>
       <input type="search" id="q" placeholder="Find an event, or search every verse" aria-label="Find an event, or search every verse">
@@ -482,7 +482,7 @@ function renderVerses(vs,title){
 function syncVer(){
   const k=st.ver==="kjv";
   $("rVer").value=st.ver;
-  $("rHint").textContent="Tap a word for its Hebrew or Greek and every verse that uses it. Tap a verse number for Matthew Henry’s commentary."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
+  $("rHint").textContent="Tap a name or thing to learn who or what it was. Press and hold any word for its Hebrew or Greek and every verse that uses it. Tap a verse number for Matthew Henry’s commentary."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
 }
 
 async function loadSeg(){
@@ -685,16 +685,28 @@ async function strongs(num){
   const d=await getJSON(`data/strongs/${lang}${Math.floor((n-1)/500)}.json`);
   return d[num];
 }
-async function lookupWord(span){
+/* tap a word: who/what it is (About); press and hold, or nothing to say about it: the Hebrew/Greek */
+async function lookupWord(span,orig){
   const p=span.closest(".v"),v=p?+p.dataset.v:0,word=span.textContent.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g,"");
   if(!word)return;
   clearMarks();span.classList.add("on");
   const where=v?vRef(v):`${cur.parsed.book} ${cur.parsed.segs[cur.i].c} (title)`;
+  if(!orig){
+    if(span.classList.contains("add"))return lookupWord(span,true);
+    openSheet(`${word} · ${where}`,"");
+    const about=el("div","about");sBody.append(about);
+    const ld=el("p","loading","Looking it up…");sBody.append(ld);
+    const found=await fillAbout(about,word,v);
+    if(!about.isConnected)return;
+    if(!found)return lookupWord(span,true);
+    ld.remove();
+    const w=el("div","ask"),b=el("button",null,`${cur.parsed.nt?"Greek":"Hebrew"} word and meaning ›`);b.onclick=()=>lookupWord(span,true);
+    w.append(b,el("p","src","Tip: press and hold any word to go straight to its Hebrew or Greek."));sBody.append(w);
+    return;
+  }
   openSheet(`“${word}” · ${where}`,"From Strong’s Exhaustive Concordance (public domain).");
   const nums=(span.dataset.s||"").split(",").filter(Boolean);
   const lang=cur.parsed.nt?"Greek":"Hebrew";
-  const about=el("div","about");sBody.append(about);
-  if(!span.classList.contains("add"))fillAbout(about,word,v);
   if(!nums.length){
     sBody.append(el("p",null,span.classList.contains("add")
       ?`The translators added “${word}” to make the English read smoothly. There’s no ${lang} word behind it, which is why the KJV prints it in italics.`
@@ -755,10 +767,11 @@ async function dictKey(word){
 async function fillAbout(box,word,v){
   try{
     const id=await findEnt(word,v);
-    if(id){await renderEnt(box,id);return}
+    if(id)return !!(await renderEnt(box,id));
     const k=await dictKey(word);
-    if(k)await renderThing(box,k);
+    if(k)return !!(await renderThing(box,k));
   }catch(e){}
+  return false;
 }
 function famLine(label,list){
   if(!list||!list.length)return null;
@@ -803,6 +816,7 @@ async function renderThing(box,k){
   if(d.e)f.append(...eastonBlock(d));
   if(d.i)f.append(isbeBlock(d,!d.e));
   box.replaceChildren(f);if(box.nextSibling)box.after(el("hr"));
+  return true;
 }
 async function openEnt(id){
   openSheet("Loading…","");
@@ -915,8 +929,25 @@ About 300 words in short paragraphs separated by blank lines. No headings, bulle
 rText.addEventListener("click",e=>{
   const vn=e.target.closest(".vn");
   if(vn){const v=+vn.dataset.v;clearMarks();vn.classList.add("on");vn.closest(".v").classList.add("on");mhVerse(v);return}
-  const w=e.target.closest(".w");if(w)lookupWord(w);
+  const w=e.target.closest(".w");if(w&&!held)lookupWord(w);
+  held=false;
 });
+/* press and hold a word (about half a second) = its Hebrew or Greek. The word stays selected, so the
+   handles can still be dragged to highlight more words for "Find in every verse". */
+let held=false,holdT=0,holdXY=null,holdAt=0;
+const hold=w=>{if(held)return;held=true;clearTimeout(holdT);lookupWord(w,true)};
+rText.addEventListener("pointerdown",e=>{
+  held=false;clearTimeout(holdT);
+  const w=e.target.closest(".w");if(!w||e.button>0)return;
+  holdXY=[e.clientX,e.clientY];holdAt=Date.now();
+  holdT=setTimeout(()=>hold(w),450);
+});
+rText.addEventListener("pointermove",e=>{if(holdXY&&Math.hypot(e.clientX-holdXY[0],e.clientY-holdXY[1])>10)clearTimeout(holdT)});
+rText.addEventListener("pointerup",()=>clearTimeout(holdT));
+// a scroll cancels the pointer early; a phone's own long-press cancels it late, so keep the timer then
+rText.addEventListener("pointercancel",()=>{if(Date.now()-holdAt<350)clearTimeout(holdT)});
+$("rScroll").addEventListener("scroll",()=>clearTimeout(holdT),{passive:true});
+rText.addEventListener("contextmenu",e=>{const w=e.target.closest(".w");if(w){e.preventDefault();hold(w)}});
 $("rExplain").onclick=()=>{if(!cur)return;clearMarks();mhChapter(cur.parsed.segs[cur.i])};
 sel.addEventListener("change",()=>{if(cur){const ext=$("rExt");ext.href=url(cur.ref);ext.textContent=`Open in ${st.tr} ↗`}});
 
