@@ -181,6 +181,10 @@ body.lock{overflow:hidden}
 .ev summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
 .ev .sum p{margin:8px 0;line-height:1.6}
 .ev .src{color:var(--muted);font-size:.8rem;margin:6px 0 0}
+#sBody a.lk{color:inherit;text-decoration:underline dotted var(--lapis);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer}
+#sBody .back{display:block;margin:0 0 12px;min-height:36px;padding:4px 12px;border-radius:999px;font-size:.88rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.peek p{margin:0 0 8px;line-height:1.6}
+.peek sup{color:var(--muted);font-size:.7em;margin-right:2px}
 .about h4{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
 .about .map{display:inline-block;margin:4px 0 8px;color:var(--lapis)}
 .offline{font-size:.85rem;color:var(--muted);margin:12px 0 0;min-height:1.2em}
@@ -501,7 +505,7 @@ function renderVerses(vs,title){
 function syncVer(){
   const k=st.ver==="kjv";
   $("rVer").value=st.ver;
-  $("rHint").textContent="Tap a name or thing to learn who or what it was, with its history and archaeology. Battles and events show at the top of the verse commentary. Press and hold any word for its Hebrew or Greek and every verse that uses it. Tap a verse number for commentary: Matthew Henry, JFB, Barnes, Clarke, Wesley and more."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
+  $("rHint").textContent="Tap a name or thing to learn who or what it was, with its history and archaeology. Inside that, tap any underlined word or verse to keep going; Back brings you back. Battles and events show at the top of the verse commentary. Press and hold any word for its Hebrew or Greek and every verse that uses it. Tap a verse number for commentary: Matthew Henry, JFB, Barnes, Clarke, Wesley and more."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
 }
 
 async function loadSeg(){
@@ -675,9 +679,13 @@ syncPlay();
 
 /* ---------- Study sheet ---------- */
 function clearMarks(){rText.querySelectorAll(".on").forEach(x=>x.classList.remove("on"))}
-function closeSheet(){if(sheetCtl)sheetCtl.abort();sheet.hidden=true;clearMarks()}
+function closeSheet(){if(sheetCtl)sheetCtl.abort();sheet.hidden=true;backStack=[];clearMarks()}
 $("sClose").onclick=closeSheet;
-function openSheet(title,note){if(sheetCtl)sheetCtl.abort();sheet.hidden=false;sheet.scrollTop=0;$("sTitle").textContent=title;$("sNote").textContent=note||"";sBody.replaceChildren()}
+function openSheet(title,note){if(sheetCtl)sheetCtl.abort();sheet.hidden=false;sheet.scrollTop=0;$("sTitle").textContent=title;$("sNote").textContent=note||"";sBody.replaceChildren();if(navving&&backStack.length)sBody.append(backBtn());else backStack=[]}
+/* following a link inside the sheet keeps the page you came from: Back returns to it */
+let backStack=[],navving=false;
+function backBtn(){const s=backStack[backStack.length-1],b=document.createElement("button");b.className="back";b.textContent="‹ Back to "+s.t;b.onclick=()=>{const p=backStack.pop();if(sheetCtl)sheetCtl.abort();$("sTitle").textContent=p.t;$("sNote").textContent=p.n;sBody.replaceChildren(...p.k);sheet.scrollTop=p.y};return b}
+async function nav(fn){backStack.push({t:$("sTitle").textContent,n:$("sNote").textContent,k:[...sBody.childNodes],y:sheet.scrollTop});navving=true;try{await fn()}finally{navving=false}}
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
 const verseText=v=>{const x=cur.verses.find(y=>y.v===v);return x?x.t:""};
 const vRef=v=>`${cur.parsed.book} ${cur.parsed.segs[cur.i].c}:${v}`;
@@ -822,7 +830,7 @@ async function renderEnt(box,id){
   }
   if(r.h){const s=el("div","sum hist");s.innerHTML=r.h;f.append(el("h4",null,"In its time"),s,el("p","src","History and setting, written for this app in 2026 from modern scholarship and archaeology."))}
   if(r.s){if(r.h)f.append(el("h4",null,"Bible dictionary"));const s=el("div","sum");s.innerHTML=r.s;f.append(s,el("p","src","Easton’s Bible Dictionary (1897)"))}
-  if(r.v){const vs=r.v.split(" "),w=el("div","ask"),b=el("button","primary",`Every verse that mentions ${r.n} (${vs.length.toLocaleString()}) ›`);b.onclick=()=>entVerses(r,vs);w.append(b);f.append(w)}
+  if(r.v){const vs=r.v.split(" "),w=el("div","ask"),b=el("button","primary",`Every verse that mentions ${r.n} (${vs.length.toLocaleString()}) ›`);b.onclick=()=>nav(()=>entVerses(r,vs));w.append(b);f.append(w)}
   if(r.d){const d=(await dictChunk(r.d).catch(()=>({})))[r.d];if(d){if(!r.s&&d.e)f.append(...eastonBlock(d));if(d.i)f.append(isbeBlock(d,false))}}
   if(!box.isConnected)return null;
   box.replaceChildren(f);if(box.nextSibling)box.after(el("hr"));
@@ -871,10 +879,29 @@ async function entVerses(r,vs){
   sBody.replaceChildren(el("p","cinfo",nBooks(hs)+"."),list);
   showHits(list,hs.map(([b,c,v])=>[b,c,v,M.get(`${b}.${c}.${v}`)||""]),t=>markWords(t,[...new Set([r.w,r.n,...akas(r)].filter(Boolean))]));
 }
+async function openThing(k){
+  openSheet("Loading…","");
+  const box=el("div","about");sBody.append(box);
+  if(await renderThing(box,k).catch(()=>false)){const h=box.querySelector("h3");if(h)$("sTitle").textContent=h.textContent}
+  else box.replaceChildren(el("p","loading","Couldn’t load that. Check your connection and try again."));
+}
+/* a verse reference inside the sheet: show the verses here, with a way into the chapter */
+async function showRef(b,c,v,v2){
+  const name=BOOKS[b][1];
+  openSheet(`${name} ${c}`+(v?`:${v}`+(v2&&v2>v?`–${v2}`:""):""),`${VER[st.ver]}.`);
+  const ld=el("p","loading","Loading…");sBody.append(ld);
+  let M;try{M=await textMap(st.ver)}catch(e){ld.textContent="Couldn’t load the verses. Check your connection and try again.";return}
+  const a=v||1,z=v?Math.max(v2||v,v):999,box=el("div","peek");
+  for(let i=a;i<=z;i++){const t=M.get(`${b}.${c}.${i}`);if(t==null)break;const p=el("p");p.append(el("sup",null,i+" "),t);box.append(p)}
+  ld.replaceWith(box.childNodes.length?box:el("p",null,"That verse wasn’t found."));
+  const w=el("div","ask"),go=el("button","primary","Read it in the chapter ›");go.onclick=()=>{closeSheet();openFree(name,c,a)};w.append(go);sBody.append(w);
+}
 document.addEventListener("click",e=>{
-  const en=e.target.closest(".ent");if(en&&sBody.contains(en)){openEnt(en.dataset.id);return}
+  if(!sBody.contains(e.target))return;
+  const en=e.target.closest(".ent,a.lk[data-id]");if(en){e.preventDefault();nav(()=>openEnt(en.dataset.id));return}
+  const lk=e.target.closest("a.lk[data-k]");if(lk){e.preventDefault();nav(()=>openThing(lk.dataset.k));return}
   const a=e.target.closest("a[data-r]");
-  if(a&&sBody.contains(a)){e.preventDefault();const [b,c,v]=a.dataset.r.split(".").map(Number);closeSheet();openFree(BOOKS[b][1],c,v)}
+  if(a){e.preventDefault();const p=a.dataset.r.split(".").map(Number);let v2=p[3];if(!v2&&p[2]){const m=/:\d+\s?[-–]\s?(\d+)\s*$/.exec(a.textContent);if(m)v2=+m[1]}nav(()=>showRef(p[0],p[1],p[2],v2))}
 });
 
 /* ---------- Every verse with the same Hebrew/Greek word (KJV concordance) ---------- */
@@ -1133,7 +1160,7 @@ async function findEverywhere(t){
 const off=document.getElementById("off");
 if(!("serviceWorker" in navigator)||!(location.protocol==="https:"||location.hostname==="localhost"))return;
 navigator.serviceWorker.register("sw.js").catch(()=>{});
-const DATA="ws-data-v4";
+const DATA="ws-data-v5";
 async function saveAll(){
   try{
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
