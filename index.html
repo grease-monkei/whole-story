@@ -161,13 +161,14 @@ body.lock{overflow:hidden}
 .instH{font-weight:700;font-size:1.05rem}
 .instB{display:flex;gap:8px;margin-top:8px}
 .instB button{min-height:40px}
+.instDl{min-height:48px!important;font-size:1.05rem;padding:8px 22px}
 footer ul{padding-left:18px;margin:6px 0 12px}
 footer li{margin:0 0 4px}
 @media (max-width:480px){.bar label{display:none}.rtools button{flex:1 1 auto}.rbar{gap:6px}.rbar button{padding:6px 8px}}
 </style>
 </head>
 <body>
-<section id="inst" class="inst" hidden aria-label="Get the app"><div class="wrap instIn"><img src="icon-192.png" alt="" width="52" height="52"><div class="instTx"><p class="instH">Get The Whole Story on your phone</p><p>A free Bible app made by Tim. Once it’s on your home screen it works with no internet.</p><p id="instHow"></p><div class="instB"><button id="instGo" class="primary" hidden>Install</button><button id="instNo">Not now</button></div></div></div></section>
+<section id="inst" class="inst" hidden aria-label="Get the app"><div class="wrap instIn"><img src="icon-192.png" alt="" width="52" height="52"><div class="instTx"><p class="instH">Get The Whole Story on your phone</p><p>A free Bible app made by Tim. Once it’s on your home screen it works with no internet.</p><p id="instHow"></p><div class="instB"><button id="instGo" class="primary instDl" hidden>⬇ Download now</button><button id="instNo">Not now</button></div></div></div></section>
 <header>
   <div class="wrap">
     <div class="bar">
@@ -918,18 +919,24 @@ window.addEventListener("load",()=>setTimeout(saveAll,800));
 const box=document.getElementById("inst");if(!box)return;
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 let dismissed=false;try{dismissed=localStorage.getItem("wholestory:inst")==="no"}catch(e){}
-if(standalone||dismissed)return;
+if(standalone)return;
 const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
 const safari=ios&&!/CriOS|FxiOS|EdgiOS|GSA/.test(ua);
 const how=document.getElementById("instHow"),go=document.getElementById("instGo");
-if(ios)how.innerHTML=safari?"Tap the <b>Share</b> button <span aria-hidden=\"true\">⎋</span> at the bottom of Safari, then <b>Add to Home Screen</b>.":"Open this link in <b>Safari</b>, tap <b>Share</b>, then <b>Add to Home Screen</b>.";
-else how.innerHTML="Tap the browser’s <b>⋮</b> menu, then <b>Install app</b> or <b>Add to Home screen</b>.";
+const steps=ios?(safari?"Tap the <b>Share</b> button <span aria-hidden=\"true\">⎋</span> at the bottom of Safari, then <b>Add to Home Screen</b>.":"Open this link in <b>Safari</b>, tap <b>Share</b>, then <b>Add to Home Screen</b>.")
+  :"Tap the browser’s <b>⋮</b> menu (top right), then <b>Install app</b> or <b>Add to Home screen</b>.";
 let ev=null;
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;go.hidden=false;how.textContent="Tap Install to add it to your home screen."});
-go.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;go.hidden=true;if(r.outcome==="accepted")box.hidden=true};
-window.addEventListener("appinstalled",()=>{box.hidden=true});
+if(ios){how.innerHTML=steps;go.hidden=true}
+else{how.textContent="";go.hidden=false}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;document.documentElement.dataset.installable="1";go.hidden=false;how.textContent="";if(dismissed){box.hidden=false}});
+go.onclick=async()=>{
+  if(!ev){how.innerHTML=steps;return}
+  ev.prompt();const r=await ev.userChoice;ev=null;
+  if(r.outcome==="accepted"){how.textContent="Installing… it will appear on your home screen as “Whole Story.”";go.hidden=true}
+};
+window.addEventListener("appinstalled",()=>{how.textContent="✓ Installed. Open it from your home screen.";go.hidden=true});
 document.getElementById("instNo").onclick=()=>{box.hidden=true;try{localStorage.setItem("wholestory:inst","no")}catch(e){}};
-box.hidden=false;
+if(!dismissed)box.hidden=false;
 })();
 </script>
 </body>
