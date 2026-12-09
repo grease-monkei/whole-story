@@ -142,7 +142,7 @@ body.lock{overflow:hidden}
 .hit .hr{font-weight:600;color:var(--lapis);white-space:nowrap}
 .hit mark{background:var(--gold-soft);color:inherit;border-radius:2px}
 .more{width:100%;min-height:44px;margin-top:6px}
-#rVer{min-height:40px;font:inherit;font-size:.9rem;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+#rVoice,#rRate,#rVer{min-height:40px;font:inherit;font-size:.9rem;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
 .selfind{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:46px;padding:10px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v.speaking{background:var(--gold-soft);border-radius:6px;box-shadow:0 0 0 4px var(--gold-soft)}
 #rPlay{min-width:96px}
@@ -208,7 +208,7 @@ footer li{margin:0 0 4px}
   </div>
   <div class="rscroll" id="rScroll"><div class="rwrap">
     <p class="hint" id="rHint"></p>
-    <div class="rtools"><button id="rPlay" aria-pressed="false">▶ Listen</button><button id="rExplain">Explain this chapter</button><select id="rVer" aria-label="Translation"><option value="kjv">KJV · King James</option><option value="bsb">BSB · Berean Standard</option><option value="web">WEB · World English</option><option value="asv">ASV · American Standard</option></select><a id="rExt" target="_blank" rel="noopener"></a></div>
+    <div class="rtools"><button id="rPlay" aria-pressed="false">▶ Listen</button><select id="rVoice" aria-label="Reading voice"></select><select id="rRate" aria-label="Reading speed"><option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select><button id="rExplain">Explain this chapter</button><select id="rVer" aria-label="Translation"><option value="kjv">KJV · King James</option><option value="bsb">BSB · Berean Standard</option><option value="web">WEB · World English</option><option value="asv">ASV · American Standard</option></select><a id="rExt" target="_blank" rel="noopener"></a></div>
     <div id="rText" class="rtext"></div>
     <div class="rnav"><button id="rPrev">‹ Previous</button><span id="rPos"></span><button id="rNext">Next ›</button></div>
   </div></div>
@@ -344,7 +344,7 @@ E("New heavens and new earth","God dwells with his people; the garden restored."
 
 const KEY="wholestory:v1";
 let st={read:{},tr:"NIV"};
-try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")st={read:p.read||{},tr:p.tr||"NIV",pos:p.pos||{},last:p.last||null,ver:p.ver||"kjv"}}}catch(e){}
+try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")st={read:p.read||{},tr:p.tr||"NIV",pos:p.pos||{},last:p.last||null,ver:p.ver||"kjv",voice:p.voice||"",rate:p.rate||1}}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 
 const url=r=>"https://www.biblegateway.com/passage/?search="+encodeURIComponent(r.replace(/–/g,"-"))+"&version="+encodeURIComponent(st.tr);
@@ -567,12 +567,32 @@ contClone.addEventListener("click",()=>{
 /* ---------- Listen: read the passage aloud with the phone's own voice (works offline) ---------- */
 const synth=window.speechSynthesis,playBtn=$("rPlay");
 let playing=false,gen=0,wake=null;
-if(!synth||!window.SpeechSynthesisUtterance)playBtn.hidden=true;
+if(!synth||!window.SpeechSynthesisUtterance){playBtn.hidden=true;$("rVoice").hidden=true;$("rRate").hidden=true}
+/* Apple ships joke voices (Albert, Zarvox...) and old robotic ones; never offer those */
+const JUNK=/\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|rocko|shelley|grandma|grandpa|eddy|flo|reed|sandy|hysterical|deranged|pipe organ)\b/i;
+const vScore=v=>(/premium/i.test(v.name)?20:0)+(/(enhanced|natural|neural|online)/i.test(v.name)?14:0)+(/google/i.test(v.name)?10:0)+(/\b(ava|zoe|evan|nathan|joelle|noelle|tom|allison|susan|samantha|daniel|karen|moira|serena|tessa|aria|jenny|guy|libby|sonia|ryan|natasha|william)\b/i.test(v.name)?4:0)+(/en[-_](us|gb|ca|au)/i.test(v.lang)?1:0);
+const goodVoices=()=>(synth.getVoices()||[]).filter(v=>/^en[-_]?/i.test(v.lang)&&!JUNK.test(v.name)).sort((a,b)=>vScore(b)-vScore(a)||a.name.localeCompare(b.name));
 function pickVoice(){
-  const vs=(synth.getVoices()||[]).filter(v=>/^en[-_]/i.test(v.lang));
-  const score=v=>(/(premium|enhanced|natural|neural)/i.test(v.name)?8:0)+(/google|samantha|daniel|karen|moira|serena|aria|jenny|guy/i.test(v.name)?3:0)+(v.localService?2:0)+(/en[-_](us|gb)/i.test(v.lang)?1:0);
-  return vs.sort((a,b)=>score(b)-score(a))[0]||null;
+  const vs=goodVoices();
+  return (st.voice&&vs.find(v=>v.voiceURI===st.voice))||vs[0]||null;
 }
+const vSel=$("rVoice"),rSel=$("rRate");
+function fillVoices(){
+  const vs=goodVoices(),cur0=pickVoice();
+  if(!vs.length){vSel.hidden=true;return}
+  vSel.hidden=false;
+  vSel.replaceChildren(...vs.map(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent=v.name.replace(/^Microsoft |^Google /,"").replace(/ - English.*| Online.*/,"")+(vScore(v)>=14?" ★":"");return o}));
+  if(cur0)vSel.value=cur0.voiceURI;
+}
+rSel.value=String(st.rate||1);
+rSel.onchange=()=>{st.rate=+rSel.value;save();if(playing)speakSeg()};
+vSel.onchange=()=>{
+  st.voice=vSel.value;save();
+  if(playing){speakSeg();return}
+  const v=pickVoice(),u=new SpeechSynthesisUtterance("In the beginning God created the heaven and the earth.");
+  if(v){u.voice=v;u.lang=v.lang}u.rate=st.rate||1;synth.cancel();synth.speak(u);
+};
+if(synth){fillVoices();synth.addEventListener?synth.addEventListener("voiceschanged",fillVoices):(synth.onvoiceschanged=fillVoices)}
 const sayRef=()=>{const r=cur.parsed,g=r.segs[cur.i];return `${r.book==="Psalm"?"Psalm":r.book}, chapter ${g.c}`+(g.a>1||g.b?`, verse ${g.a}`:"")};
 function syncPlay(){playBtn.textContent=playing?"❚❚ Stop":"▶ Listen";playBtn.classList.toggle("primary",playing);playBtn.setAttribute("aria-pressed",playing)}
 async function keepAwake(on){
@@ -592,7 +612,7 @@ function speakSeg(){
     if(it.v){const p=rText.querySelector(`.v[data-v="${it.v}"]`);if(p){p.classList.add("speaking");p.scrollIntoView({block:"center",behavior:"smooth"})}}
     const u=new SpeechSynthesisUtterance(it.t);
     if(voice){u.voice=voice;u.lang=voice.lang}else u.lang="en-US";
-    u.rate=.95;
+    u.rate=st.rate||1;
     u.onend=()=>setTimeout(next,it.v?150:400);
     u.onerror=e=>{if(my===gen&&e.error!=="interrupted"&&e.error!=="canceled")setTimeout(next,150)};
     synth.speak(u);
@@ -619,7 +639,6 @@ playBtn.onclick=()=>{
   if(from&&from!==cur.verses[0].v){const keep=cur.verses;cur.verses=keep.filter(v=>v.v>=from);speakSeg();cur.verses=keep}else speakSeg();
 };
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&playing)keepAwake(true)});
-if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>{};
 syncPlay();
 
 /* ---------- Study sheet ---------- */
