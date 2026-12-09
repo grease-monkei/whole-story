@@ -464,13 +464,13 @@ function tokHTML(t,tappable){
   }).join("");
 }
 function renderVerses(vs,title){
-  const tap=st.ver==="kjv";
+  const tap=true;
   rText.innerHTML=(title?`<p class="ptitle">${tokHTML(title,tap)}</p>`:"")+vs.map(v=>`<p class="v" data-v="${v.v}"><button class="vn" data-v="${v.v}" aria-label="Commentary on verse ${v.v}">${v.v}</button>${tokHTML(v.toks,tap)}</p>`).join("");
 }
 function syncVer(){
   const k=st.ver==="kjv";
   $("rVer").value=st.ver;
-  $("rHint").textContent=(k?"Tap a word for its Hebrew or Greek and every verse that uses it. Tap a verse number for Matthew Henry’s commentary. Words in italics were added by the translators.":"Tap a verse number for Matthew Henry’s commentary. Switch to KJV to tap words for the Hebrew or Greek.")+" Highlight words to find them in every verse.";
+  $("rHint").textContent="Tap a word for its Hebrew or Greek and every verse that uses it. Tap a verse number for Matthew Henry’s commentary."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
 }
 
 async function loadSeg(){
@@ -684,6 +684,7 @@ async function lookupWord(span){
   if(!nums.length){
     sBody.append(el("p",null,span.classList.contains("add")
       ?`The translators added “${word}” to make the English read smoothly. There’s no ${lang} word behind it, which is why the KJV prints it in italics.`
+      :st.ver!=="kjv"?`“${word}” isn’t linked to a ${lang} word in the ${VER[st.ver]}. Tap a nearby word, or switch to KJV, where every word is linked.`
       :`There’s no separate ${lang} word behind “${word}” here. It’s part of how the translators rendered the words around it. Tap a nearby word to see the original.`));
   }else{
     sBody.append(el("p","loading","Looking it up…"));
@@ -892,7 +893,7 @@ async function findEverywhere(t){
 const off=document.getElementById("off");
 if(!("serviceWorker" in navigator)||!(location.protocol==="https:"||location.hostname==="localhost"))return;
 navigator.serviceWorker.register("sw.js").catch(()=>{});
-const DATA="ws-data-v1";
+const DATA="ws-data-v2";
 async function saveAll(){
   try{
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
@@ -904,7 +905,7 @@ async function saveAll(){
     let done=urls.length-todo.length,i=0;
     const show=()=>{off.textContent=done>=urls.length?"✓ Saved on this device. Works with no internet.":`Saving the Bible to this device for offline use… ${Math.round(done/urls.length*100)}%`};
     show();
-    const worker=async()=>{while(i<todo.length){const u=todo[i++];try{const r=await fetch(u);if(r.ok){await c.put(u,r);done++;show()}}catch(e){}}};
+    const worker=async()=>{while(i<todo.length){const u=todo[i++];try{const r=await fetch(u,{cache:"no-cache"});if(r.ok){await c.put(u,r);done++;show()}}catch(e){}}};
     await Promise.all([worker(),worker(),worker(),worker()]);
     if(done<urls.length)off.textContent=`Saved ${done} of ${urls.length} files. Open it again with internet to finish.`;
   }catch(e){
