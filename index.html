@@ -176,6 +176,11 @@ body.lock{overflow:hidden}
 .about summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
 .about .isbe{font-size:.94rem}
 .about .src{color:var(--muted);font-size:.8rem;margin:6px 0 0}
+.evs{margin:0 0 12px}
+.ev{margin:0 0 8px;border:1px solid var(--line);border-left:4px solid var(--lapis);border-radius:10px;padding:8px 12px;background:var(--surface)}
+.ev summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.ev .sum p{margin:8px 0;line-height:1.6}
+.ev .src{color:var(--muted);font-size:.8rem;margin:6px 0 0}
 .about h4{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
 .about .map{display:inline-block;margin:4px 0 8px;color:var(--lapis)}
 .offline{font-size:.85rem;color:var(--muted);margin:12px 0 0;min-height:1.2em}
@@ -496,7 +501,7 @@ function renderVerses(vs,title){
 function syncVer(){
   const k=st.ver==="kjv";
   $("rVer").value=st.ver;
-  $("rHint").textContent="Tap a name or thing to learn who or what it was. Press and hold any word for its Hebrew or Greek and every verse that uses it. Tap a verse number for commentary: Matthew Henry, JFB, Barnes, Clarke, Wesley and more."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
+  $("rHint").textContent="Tap a name or thing to learn who or what it was, with its history and archaeology. Battles and events show at the top of the verse commentary. Press and hold any word for its Hebrew or Greek and every verse that uses it. Tap a verse number for commentary: Matthew Henry, JFB, Barnes, Clarke, Wesley and more."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
 }
 
 async function loadSeg(){
@@ -823,11 +828,29 @@ async function renderEnt(box,id){
   box.replaceChildren(f);if(box.nextSibling)box.after(el("hr"));
   return r;
 }
+/* ---------- Events and battles: shown with the verse commentary ---------- */
+const evCache={};
+const evBook=b=>evCache[b]||(evCache[b]=getJSON(`data/ev/${CODE[b]}.json`).catch(()=>[]));
+const vk=(c,v)=>c*1000+v;
+async function evHere(b,c,a,z){
+  const L=await evBook(b),lo=vk(c,a),hi=vk(c,z);
+  return L.filter(e=>vk(e[1],e[2])<=hi&&vk(e[3],e[4])>=lo);
+}
+function evCards(L){
+  const w=el("div","evs");
+  for(const e of L){
+    const d=el("details","ev");d.append(el("summary",null,"In its time: "+e[0]));
+    const x=el("div","sum hist");x.innerHTML=e[5];d.append(x,el("p","src","History and archaeology, written for this app in 2026."));
+    w.append(d);
+  }
+  return w;
+}
 async function renderThing(box,k){
   const d=(await dictChunk(k))[k];if(!d||!box.isConnected)return;
   const f=document.createDocumentFragment();
   f.append(el("h3",null,d.t));
   const c=el("div","chips");c.append(el("span","chip","Bible dictionary"));f.append(c);
+  if(d.h){const s=el("div","sum hist");s.innerHTML=d.h;f.append(el("h4",null,"In its time"),s,el("p","src","History and archaeology, written for this app in 2026."));if(d.e)f.append(el("h4",null,"Bible dictionary"))}
   if(d.e)f.append(...eastonBlock(d));
   if(d.i)f.append(isbeBlock(d,!d.e));
   box.replaceChildren(f);if(box.nextSibling)box.after(el("hr"));
@@ -928,6 +951,7 @@ async function mhVerse(v){
   const r=cur.parsed,c=r.segs[cur.i].c,info=await comInfo(st.com);
   openSheet(`${info.s==="Henry"?"Matthew Henry":info.n} · ${vRef(v)}`,info.id==="mhcc"?MH_NOTE:info.note+" Public domain.");
   sBody.append(await comPicker(()=>mhVerse(v)));
+  {const L=await evHere(r.book,c,v,v);if(L.length)sBody.append(evCards(L))}
   const ld=el("p","loading","Loading the commentary…");sBody.append(ld);
   try{
     if(info.id==="mhcc"){
@@ -960,6 +984,7 @@ async function mhChapter(g){
   const r=cur.parsed,info=await comInfo(st.com);
   openSheet(`${info.s==="Henry"?"Matthew Henry":info.n} · ${segLabel(r,g)}`,info.id==="mhcc"?MH_NOTE:info.note+" Public domain.");
   sBody.append(await comPicker(()=>mhChapter(g)));
+  {const L=await evHere(r.book,g.c,g.a||1,g.b||999);if(L.length)sBody.append(evCards(L))}
   const ld=el("p","loading","Loading the commentary…");sBody.append(ld);
   const full=g.a===1&&!g.b;
   try{
@@ -1108,7 +1133,7 @@ async function findEverywhere(t){
 const off=document.getElementById("off");
 if(!("serviceWorker" in navigator)||!(location.protocol==="https:"||location.hostname==="localhost"))return;
 navigator.serviceWorker.register("sw.js").catch(()=>{});
-const DATA="ws-data-v3";
+const DATA="ws-data-v4";
 async function saveAll(){
   try{
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
