@@ -176,6 +176,7 @@ body.lock{overflow:hidden}
 .about summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
 .about .isbe{font-size:.94rem}
 .about .src{color:var(--muted);font-size:.8rem;margin:6px 0 0}
+.about h4{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
 .about .map{display:inline-block;margin:4px 0 8px;color:var(--lapis)}
 .offline{font-size:.85rem;color:var(--muted);margin:12px 0 0;min-height:1.2em}
 .inst{background:var(--gold-soft);border-bottom:1px solid var(--line)}
@@ -814,7 +815,8 @@ async function renderEnt(box,id){
     if(r.cm)f.append(el("p","fam","Today: "+r.cm));
     if(r.lat&&r.lon){const a=el("a","map","Show on a map ↗");a.href=`https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}`;a.target="_blank";a.rel="noopener";f.append(a)}
   }
-  if(r.s){const s=el("div","sum");s.innerHTML=r.s;f.append(s,el("p","src","Easton’s Bible Dictionary (1897)"))}
+  if(r.h){const s=el("div","sum hist");s.innerHTML=r.h;f.append(el("h4",null,"In its time"),s,el("p","src","History and setting, written for this app in 2026 from modern scholarship and archaeology."))}
+  if(r.s){if(r.h)f.append(el("h4",null,"Bible dictionary"));const s=el("div","sum");s.innerHTML=r.s;f.append(s,el("p","src","Easton’s Bible Dictionary (1897)"))}
   if(r.v){const vs=r.v.split(" "),w=el("div","ask"),b=el("button","primary",`Every verse that mentions ${r.n} (${vs.length.toLocaleString()}) ›`);b.onclick=()=>entVerses(r,vs);w.append(b);f.append(w)}
   if(r.d){const d=(await dictChunk(r.d).catch(()=>({})))[r.d];if(d){if(!r.s&&d.e)f.append(...eastonBlock(d));if(d.i)f.append(isbeBlock(d,false))}}
   if(!box.isConnected)return null;
@@ -1106,7 +1108,7 @@ async function findEverywhere(t){
 const off=document.getElementById("off");
 if(!("serviceWorker" in navigator)||!(location.protocol==="https:"||location.hostname==="localhost"))return;
 navigator.serviceWorker.register("sw.js").catch(()=>{});
-const DATA="ws-data-v2";
+const DATA="ws-data-v3";
 async function saveAll(){
   try{
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
