@@ -183,6 +183,7 @@ body.lock{overflow:hidden}
 .ev .src{color:var(--muted);font-size:.8rem;margin:6px 0 0}
 #sBody a.lk{color:inherit;text-decoration:underline dotted var(--lapis);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer}
 #sBody .back{display:block;margin:0 0 12px;min-height:36px;padding:4px 12px;border-radius:999px;font-size:.88rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sBody ol.defs{padding-left:1.3em;margin:6px 0 10px}#sBody ol.defs li{margin:4px 0}
 .peek p{margin:0 0 8px;line-height:1.6}
 .peek sup{color:var(--muted);font-size:.7em;margin-right:2px}
 .about h4{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
@@ -505,7 +506,7 @@ function renderVerses(vs,title){
 function syncVer(){
   const k=st.ver==="kjv";
   $("rVer").value=st.ver;
-  $("rHint").textContent="Tap a name or thing to learn who or what it was, with its history and archaeology. Inside that, tap any underlined word or verse to keep going; Back brings you back. Battles and events show at the top of the verse commentary. Press and hold any word for its Hebrew or Greek and every verse that uses it. Tap a verse number for commentary: Matthew Henry, JFB, Barnes, Clarke, Wesley and more."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
+  $("rHint").textContent="Tap a name or thing to learn who or what it was, with its history and archaeology. Inside that, tap any word to look it up; underlined words and verses lead to more of the Bible. Back brings you back. Battles and events show at the top of the verse commentary. Press and hold any word for its Hebrew or Greek and every verse that uses it. Tap a verse number for commentary: Matthew Henry, JFB, Barnes, Clarke, Wesley and more."+(k?" Words in italics were added by the translators.":" Most words are linked; KJV links every one.")+" Highlight words to find them in every verse.";
 }
 
 async function loadSeg(){
@@ -857,7 +858,7 @@ async function renderThing(box,k){
   const d=(await dictChunk(k))[k];if(!d||!box.isConnected)return;
   const f=document.createDocumentFragment();
   f.append(el("h3",null,d.t));
-  const c=el("div","chips");c.append(el("span","chip","Bible dictionary"));f.append(c);
+  const c=el("div","chips");c.append(el("span","chip",d.nb?"History":"Bible dictionary"));f.append(c);
   if(d.h){const s=el("div","sum hist");s.innerHTML=d.h;f.append(el("h4",null,"In its time"),s,el("p","src","History and archaeology, written for this app in 2026."));if(d.e)f.append(el("h4",null,"Bible dictionary"))}
   if(d.e)f.append(...eastonBlock(d));
   if(d.i)f.append(isbeBlock(d,!d.e));
@@ -901,8 +902,86 @@ document.addEventListener("click",e=>{
   const en=e.target.closest(".ent,a.lk[data-id]");if(en){e.preventDefault();nav(()=>openEnt(en.dataset.id));return}
   const lk=e.target.closest("a.lk[data-k]");if(lk){e.preventDefault();nav(()=>openThing(lk.dataset.k));return}
   const a=e.target.closest("a[data-r]");
-  if(a){e.preventDefault();const p=a.dataset.r.split(".").map(Number);let v2=p[3];if(!v2&&p[2]){const m=/:\d+\s?[-–]\s?(\d+)\s*$/.exec(a.textContent);if(m)v2=+m[1]}nav(()=>showRef(p[0],p[1],p[2],v2))}
+  if(a){e.preventDefault();const p=a.dataset.r.split(".").map(Number);let v2=p[3];if(!v2&&p[2]){const m=/:\d+\s?[-–]\s?(\d+)\s*$/.exec(a.textContent);if(m)v2=+m[1]}nav(()=>showRef(p[0],p[1],p[2],v2));return}
+  /* any other word in the text: look it up (our own articles first, then a dictionary or Wikipedia online) */
+  if(e.target.closest("button,summary,input,select,textarea,a,h3,.chips,.src,.back")||String(getSelection()).trim())return;
+  const w=wordAt(e.clientX,e.clientY);if(w)nav(()=>openWord(w));
 });
+const PLAIN=new Set("the and but was were are is be been being has had have this that these those then than with from into onto over under about after before also its it's his her their our your they them there here when where which while who whom whose what why how not nor yet so for of to in on at by as an a or if he she we you me my him us one two three some many much more most very such each other only own same both all any few can could would should may might must shall will did does do done made make said says say like just even still well back down up out off again further once".split(" "));
+function wordAt(x,y){
+  let n,o;
+  if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(!r)return null;n=r.startContainer;o=r.startOffset}
+  else if(document.caretPositionFromPoint){const q=document.caretPositionFromPoint(x,y);if(!q)return null;n=q.offsetNode;o=q.offset}
+  if(!n||n.nodeType!==3)return null;
+  const t=n.data,W=/[A-Za-zÀ-ɏ'’-]/;let a=o,b=o;
+  while(a>0&&W.test(t[a-1]))a--;while(b<t.length&&W.test(t[b]))b++;
+  const trim=x=>x.replace(/^['’-]+|['’-]+$/g,"").replace(/['’]s$/,"");
+  const word=trim(t.slice(a,b));
+  if(word.length<3||PLAIN.has(word.toLowerCase()))return null;
+  let phrase=word;
+  if(/^[A-ZÀ-Þ]/.test(word)){ /* a name can be several words: Evaristus Mader, Ramat el-Khalil */
+    const cap=/^(?:[A-ZÀ-Þ][\wÀ-ɏ'’-]*|el-[\w-]+|al-[\w-]+|de|da|von|van|bin|ibn)$/;
+    let L=t.slice(0,a),R=t.slice(b),left="",right="",m;
+    while(left.split(" ").length<4&&(m=/(\S+) $/.exec(L))&&cap.test(m[1])){left=m[1]+" "+left;L=L.slice(0,m.index)}
+    while(right.split(" ").length<4&&(m=/^ ([^\s.,;:!?()]+)([.,;:!?()]?)/.exec(R))&&cap.test(m[1])){right+=" "+m[1];R=R.slice(m[0].length);if(m[2])break}
+    phrase=trim((left+t.slice(a,b)+right).trim());
+  }
+  return {word,phrase};
+}
+let lkMap=null;
+const normName=x=>x.toLowerCase().replace(/[\s'’-]+/g,"");
+const lkIdx=()=>lkMap||(lkMap=getJSON("data/lk.json").then(M=>{for(const [k,v] of Object.entries(M)){const n=normName(k);if(!(n in M))M[n]=v}return M}).catch(e=>{lkMap=null;throw e}));
+const stripHTML=h=>new DOMParser().parseFromString(h,"text/html").body.textContent.trim();
+async function webJSON(u){const r=await fetch(u,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error(r.status);return r.json()}
+async function openWord({word,phrase}){
+  const tries=[...new Set([phrase,word])];
+  openSheet(phrase,"");
+  const box=el("div","about");sBody.append(box);
+  const ld=el("p","loading","Looking it up…");sBody.append(ld);
+  const done=t=>{ld.remove();$("sTitle").textContent=t};
+  try{ /* 1. our own people, places and things */
+    const M=await lkIdx();
+    for(const t of tries){
+      const hit=M[t]||M[t.replace(/s$/,"")]||M[normName(t)];
+      if(hit){if(hit.startsWith("k:")){if(await renderThing(box,hit.slice(2))){done(box.querySelector("h3").textContent);return}}else{const r=await renderEnt(box,hit);if(r){done(r.n);return}}}
+    }
+    for(const t of tries){const k=await dictKey(t);if(k&&await renderThing(box,k)){done(box.querySelector("h3").textContent);return}}
+  }catch(err){}
+  if(!navigator.onLine){ld.textContent=`“${phrase}” isn’t in the app’s own articles yet, and looking it up outside the app needs internet.`;return}
+  /* 2. outside sources: Wiktionary for ordinary words, Wikipedia for names and things */
+  const wiki1=async t=>{try{const d=await webJSON("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t.replace(/ /g,"_")));return d.type==="standard"&&d.extract?d:null}catch(e){return null}};
+  const wiki=async t=>{ /* exact title first, then Wikipedia's own search (the top hit must contain the tapped name) */
+    const d=await wiki1(t);if(d)return d;
+    try{const q=await webJSON("https://en.wikipedia.org/w/rest.php/v1/search/title?limit=3&q="+encodeURIComponent(t));
+      const last=t.split(" ").pop().toLowerCase(),hit=(q.pages||[]).find(x=>x.title.toLowerCase().includes(last));
+      return hit?await wiki1(hit.key||hit.title):null}catch(e){return null}};
+  const dict=async t=>{try{const d=await webJSON("https://en.wiktionary.org/api/rest_v1/page/definition/"+encodeURIComponent(t));const en=d.en||[];const out=[];for(const x of en)for(const df of x.definitions||[]){const tx=stripHTML(df.definition||"");if(tx)out.push([x.partOfSpeech,tx]);if(out.length>=4)break}
+    /* "plural of stade": look up the base word instead */
+    const fo=out.length&&/^(?:plural|alternative (?:form|spelling)|obsolete (?:form|spelling)|archaic (?:form|spelling)|past tense|present participle|third-person singular[^:]*?) of ([A-Za-z' -]+?)\.?$/i.exec(out[0][1]);
+    if(fo&&!t.followed){const b=await dict(Object.assign(new String(fo[1].trim()),{followed:1}));if(b)return b}
+    return out.length?out:null}catch(e){return null}};
+  const lower=/^[a-z]/.test(word);
+  let defs=null,wk=null;
+  if(lower){defs=await dict(word)||await dict(word.replace(/e?s$/,""));wk=await wiki(word)}
+  else{for(const t of tries){wk=await wiki(t);if(wk)break}if(!wk)defs=await dict(word.toLowerCase())}
+  if(!box.isConnected)return;
+  const f=document.createDocumentFragment();
+  if(defs){
+    f.append(el("h3",null,word));
+    const ol=el("ol","defs");defs.forEach(([ps,tx])=>{const li=el("li");li.append(el("i",null,ps+". "),tx);ol.append(li)});
+    f.append(ol,el("p","src","Wiktionary, the free dictionary. An outside source, not written for this app."));
+  }
+  if(wk){
+    if(defs)f.append(el("hr"));
+    f.append(el("h3",null,wk.title));if(wk.description)f.append(el("p","fam",wk.description));
+    f.append(el("p",null,wk.extract));
+    const u=wk.content_urls&&wk.content_urls.mobile&&wk.content_urls.mobile.page;
+    if(u&&/^https:\/\//.test(u)){const lnk=el("a","map","Read the whole Wikipedia article ↗");lnk.href=u;lnk.target="_blank";lnk.rel="noopener";f.append(lnk)}
+    f.append(el("p","src","Wikipedia. An outside source, not written for this app, so it doesn’t follow the app’s rule of treating the Bible as true."));
+  }
+  if(!defs&&!wk){ld.textContent=`Nothing found for “${phrase}”.`;const a=el("a","map",`Search the web for “${phrase}” ↗`);a.href="https://duckduckgo.com/?q="+encodeURIComponent(phrase);a.target="_blank";a.rel="noopener";sBody.append(a);return}
+  box.replaceChildren(f);done(wk&&!defs?wk.title:phrase);
+}
 
 /* ---------- Every verse with the same Hebrew/Greek word (KJV concordance) ---------- */
 const concData=num=>{const n=+num.slice(1);return getJSON(`data/conc/${num[0]}${Math.floor((n-1)/500)}.json`).then(d=>d[num])};
@@ -1160,7 +1239,7 @@ async function findEverywhere(t){
 const off=document.getElementById("off");
 if(!("serviceWorker" in navigator)||!(location.protocol==="https:"||location.hostname==="localhost"))return;
 navigator.serviceWorker.register("sw.js").catch(()=>{});
-const DATA="ws-data-v6";
+const DATA="ws-data-v7";
 async function saveAll(){
   try{
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
