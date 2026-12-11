@@ -953,16 +953,23 @@ function wordAt(x,y){
     while(right.split(" ").length<4&&(m=/^ ([^\s.,;:!?()]+)([.,;:!?()]?)/.exec(R))&&cap.test(m[1])){right+=" "+m[1];R=R.slice(m[0].length);if(m[2])break}
     phrase=trim((left+t.slice(a,b)+right).trim());
   }
-  return {word,phrase};
+  /* the words just before it say what kind of thing it is: "the moon god Sin", "the goddess Anat" */
+  const start=t.lastIndexOf(phrase.split(" ")[0],a),before=t.slice(0,start);
+  const mid=/[A-Za-z,;:)”’]\s*$/.test(before)&&!/[.!?]["”’)]?\s*$/.test(before);
+  const prev=(before.match(/([A-Za-z-]+\s+){0,2}$/)||[""])[0].trim().split(/\s+/).filter(x=>x&&!PLAIN.has(x.toLowerCase())&&/^[a-z]/.test(x));
+  const ctx=[];for(let n=prev.length;n>=1;n--)ctx.push(prev.slice(-n).join(" ")+" "+phrase);
+  return {word,phrase,ctx,mid};
 }
 let lkMap=null;
 const normName=x=>x.toLowerCase().replace(/[\s'’-]+/g,"");
 const lkIdx=()=>lkMap||(lkMap=getJSON("data/lk.json").then(M=>{for(const [k,v] of Object.entries(M)){const n=normName(k);if(!(n in M))M[n]=v}return M}).catch(e=>{lkMap=null;throw e}));
 const stripHTML=h=>new DOMParser().parseFromString(h,"text/html").body.textContent.trim();
 async function webJSON(u){const r=await fetch(u,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error(r.status);return r.json()}
-async function openWord({word,phrase}){
+async function openWord({word,phrase,ctx=[],mid=false}){
   const bare=phrase.replace(/^(?:The|A|An)\s+/,""); /* "The Sumerian King List" -> "Sumerian King List" */
-  const tries=[...new Set([phrase,bare,word])];
+  const tries=[...new Set([...ctx,phrase,bare,word])];
+  /* a capital letter mid-sentence means a name: "Sin" the moon god, not the word sin */
+  const asName=mid&&/^[A-ZÀ-Þ]/.test(word);
   openSheet(phrase,"");
   const box=el("div","about");sBody.append(box);
   const ld=el("p","loading","Looking it up…");sBody.append(ld);
@@ -973,7 +980,7 @@ async function openWord({word,phrase}){
       const hit=M[t]||M[t.replace(/s$/,"")]||M[normName(t)];
       if(hit){if(hit.startsWith("k:")){if(await renderThing(box,hit.slice(2))){done(box.querySelector("h3").textContent);return}}else{const r=await renderEnt(box,hit);if(r){done(r.n);return}}}
     }
-    for(const t of tries){const k=await dictKey(t);if(k&&await renderThing(box,k)){done(box.querySelector("h3").textContent);return}}
+    for(const t of tries){if(asName&&t===word&&!/\s/.test(t))continue;const k=await dictKey(t);if(k&&await renderThing(box,k)){done(box.querySelector("h3").textContent);return}}
   }catch(err){}
   if(!navigator.onLine){ld.textContent=`“${phrase}” isn’t in the app’s own articles yet, and looking it up outside the app needs internet.`;return}
   /* 2. outside sources: Wiktionary for ordinary words, Wikipedia for names and things */
@@ -991,7 +998,9 @@ async function openWord({word,phrase}){
   const lower=/^[a-z]/.test(word);
   let defs=null,wk=null;
   if(lower){defs=await dict(word)||await dict(word.replace(/e?s$/,""));wk=await wiki(word)}
-  else{for(const t of tries){wk=await wiki(t);if(wk)break}if(!wk)defs=await dict(word.toLowerCase())}
+  else{for(const t of tries){wk=await wiki(t);if(wk)break}
+    if(!wk&&asName){try{const k=await dictKey(word);if(k&&await renderThing(box,k)){done(box.querySelector("h3").textContent);return}}catch(e){}}
+    if(!wk)defs=await dict(word.toLowerCase())}
   if(!box.isConnected)return;
   const f=document.createDocumentFragment();
   if(defs){

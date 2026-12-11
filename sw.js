@@ -1,7 +1,7 @@
 // The Whole Story: offline cache.
 // Bump SHELL when index.html changes. NEVER rename DATA: renaming it wipes the saved Bible on every phone.
 // Changed data files are found by the hashes in data/files.json and replaced one by one.
-const SHELL='ws-shell-v19',DATA='ws-data-v8',FONTS='ws-fonts';
+const SHELL='ws-shell-v20',DATA='ws-data-v8',FONTS='ws-fonts';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==SHELL&&x!==DATA&&x!==FONTS).map(x=>caches.delete(x)))));self.clients.claim()});
