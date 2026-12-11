@@ -540,6 +540,8 @@ async function loadSeg(){
     renderVerses(cur.verses,g.a===1&&d.t&&d.t[g.c]);
     ttsSegReady();
     if(cur.hl){const p=rText.querySelector(`.v[data-v="${cur.hl}"]`);if(p){p.classList.add("on");p.scrollIntoView({block:"center"})}cur.hl=null}
+    if(cur.go){const p=rText.querySelector(`.v[data-v="${cur.go}"]`);if(p){const sc=$("rScroll");sc.scrollTop+=p.getBoundingClientRect().top-sc.getBoundingClientRect().top-8}cur.go=null}
+    keepPlace();
   }catch(e){
     if(cur.tok===tok)rText.innerHTML=`<p class="loading">Couldn’t load the text. Check your connection and tap Next or Back to try again.</p>`;
   }
@@ -564,6 +566,7 @@ function openFree(book,c,v){
   showReader();loadSeg();
 }
 function closeReader(){
+  try{localStorage.removeItem(PLACE)}catch(e){}
   ttsStop();closeSheet();reader.hidden=true;document.body.classList.remove("lock");
   if(cur&&cur.row){const li=cur.row.closest(".ev");li.querySelector("details").open=true;cur.row.scrollIntoView({block:"center"})}
 }
@@ -591,6 +594,30 @@ $("rNext").onclick=()=>{
 };
 $("rVer").onchange=()=>{st.ver=$("rVer").value;save();const sc=$("rScroll").scrollTop;const v=[...rText.querySelectorAll(".v")].find(p=>p.offsetTop>=sc);cur.hl=null;loadSeg().then(()=>{if(v){const p=rText.querySelector(`.v[data-v="${v.dataset.v}"]`);if(p)$("rScroll").scrollTop=p.offsetTop}})};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!sheet.hidden)closeSheet();else if(!reader.hidden)closeReader()}});
+
+/* Where you were: reopen the same chapter and verse if the app was closed while reading */
+const PLACE="wholestory:place";
+function keepPlace(){
+  if(!cur||reader.hidden)return;
+  const top=$("rScroll").getBoundingClientRect().top,v=[...rText.querySelectorAll(".v")].find(p=>p.getBoundingClientRect().bottom>top+20);
+  const g=cur.parsed.segs[cur.i];
+  const pl=cur.key?{key:cur.key,i:cur.i}:{book:cur.parsed.book,c:g.c};
+  if(v)pl.v=+v.dataset.v;
+  try{localStorage.setItem(PLACE,JSON.stringify(pl))}catch(e){}
+}
+let placeT=0;
+$("rScroll").addEventListener("scroll",()=>{clearTimeout(placeT);placeT=setTimeout(keepPlace,400)},{passive:true});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")keepPlace()});
+/* the main list: remember how far down you were */
+let listT=0;
+window.addEventListener("scroll",()=>{if(!reader.hidden)return;clearTimeout(listT);listT=setTimeout(()=>{try{localStorage.setItem("wholestory:listy",String(Math.round(scrollY)))}catch(e){}},400)},{passive:true});
+setTimeout(()=>{
+  let pl=null;try{pl=JSON.parse(localStorage.getItem(PLACE)||"null")}catch(e){}
+  if(pl&&pl.key){const row=rows().find(x=>x.dataset.key===pl.key);if(row){const d=row.closest(".ev")&&row.closest(".ev").querySelector("details");if(d)d.open=true;if(openReader(row,pl.i||0)){cur.go=pl.v;return}}}
+  if(pl&&pl.book&&CODE[pl.book]){openFree(pl.book,pl.c||1);cur.hl=null;cur.go=pl.v;return}
+  let y=0;try{y=+localStorage.getItem("wholestory:listy")||0}catch(e){}
+  if(y)scrollTo(0,y);
+},0);
 
 /* Continue reading: open the first unread passage in the reader */
 const contBtn=$("cont"),contClone=contBtn.cloneNode(true);contBtn.replaceWith(contClone);
