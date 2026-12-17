@@ -464,6 +464,16 @@ function getJSON(p){
 }
 const bookData=(ver,book)=>getJSON(`data/${ver}/${CODE[book]}.json`);
 const mhData=book=>getJSON(`data/mh/${CODE[book]}.json`);
+/* No signal and this translation not saved yet: show one that is saved rather than an error */
+async function bookAny(ver,book){
+  const late=new Promise((_,no)=>setTimeout(()=>no(new Error("slow")),8000));
+  try{return [ver,await Promise.race([bookData(ver,book),late])]}catch(e){
+    if(self.caches)for(const v of ["kjv","web","bsb","asv"]){
+      if(v!==ver&&await caches.match(`data/${v}/${CODE[book]}.json`).catch(()=>null))return [v,await bookData(v,book)];
+    }
+    throw e;
+  }
+}
 
 /* Claude is optional now: only asked when the reader taps "Ask Claude for more" */
 let sampleP=null;
@@ -530,8 +540,9 @@ async function loadSeg(){
   ttsSegStart();
   cur.verses=[];rText.innerHTML=`<p class="loading">Loading the text…</p>`;
   try{
-    const d=await bookData(st.ver,r.book);
+    const [shown,d]=await bookAny(st.ver,r.book);
     if(cur.tok!==tok)return;
+    if(shown!==st.ver)$("rSub").textContent=`${VER[st.ver]} isn’t saved on this phone yet, so this is ${VER[shown]}. It finishes saving next time you have internet.`;
     cur.nch=d.c.length;
     if(free)$("rNext").disabled=g.c>=d.c.length;
     const ch=d.c[g.c-1];
@@ -1300,6 +1311,8 @@ async function saveAll(){
     for(const r of await c.keys()){const m=/\/data\/com\/([a-z]+)\//.exec(r.url);if(m&&!keep.includes(m[1])){await c.delete(r);delete have[new URL(r.url).pathname.replace(/^.*?\/data\//,"data/")]}}
     const todo=files.filter(f=>have[f]!==list[f]||!keys.has(new URL(f,location.href).href));
     let done=files.length-todo.length,i=0,n=0;
+    const first=f=>/^data\/(kjv|web|bsb|asv|mh)\//.test(f)?0:1; /* the Bible text itself before everything else */
+    todo.sort((a,b)=>first(a)-first(b));
     const keepNote=()=>c.put(SAVED,new Response(JSON.stringify(have),{headers:{"Content-Type":"application/json"}}));
     const show=()=>{off.textContent=done>=files.length?"✓ Saved on this device. Works with no internet.":`Saving the Bible to this device for offline use… ${Math.round(done/files.length*100)}%`};
     show();
