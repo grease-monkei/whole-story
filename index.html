@@ -937,6 +937,11 @@ async function showRef(b,c,v,v2){
 }
 document.addEventListener("click",e=>{
   if(!sBody.contains(e.target))return;
+  /* a phrase the article marks with who is meant ("his own sons" = Alexander, Aristobulus, Antipater) */
+  const rf=e.target.closest("span.ref");
+  if(rf&&!e.target.closest(".ent,a.lk[data-id],a[data-r]")&&!String(getSelection()).trim()){e.preventDefault();
+    const w=wordAt(e.clientX,e.clientY)||{word:"",phrase:rf.textContent};
+    nav(()=>openWord({...w,ctx:[],mid:false,ref:{q:rf.textContent,who:rf.dataset.w,note:rf.dataset.n}}));return}
   const en=e.target.closest(".ent,a.lk[data-id]");if(en){e.preventDefault();nav(()=>openEnt(en.dataset.id));return}
   const lk=e.target.closest("a.lk[data-k]");if(lk){e.preventDefault();nav(()=>openThing(lk.dataset.k));return}
   const a=e.target.closest("a[data-r]");
@@ -977,16 +982,24 @@ const normName=x=>x.toLowerCase().replace(/[\s'’-]+/g,"");
 const lkIdx=()=>lkMap||(lkMap=getJSON("data/lk.json").then(M=>{for(const [k,v] of Object.entries(M)){const n=normName(k);if(!(n in M))M[n]=v}return M}).catch(e=>{lkMap=null;throw e}));
 const stripHTML=h=>new DOMParser().parseFromString(h,"text/html").body.textContent.trim();
 async function webJSON(u){const r=await fetch(u,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error(r.status);return r.json()}
-async function openWord({word,phrase,ctx=[],mid=false}){
+async function openWord({word,phrase,ctx=[],mid=false,ref=null}){
   const bare=phrase.replace(/^(?:The|A|An)\s+/,""); /* "The Sumerian King List" -> "Sumerian King List" */
-  const tries=[...new Set([...ctx,phrase,bare,word])];
+  /* a marked phrase ("his own sons"): who is meant comes from the article; the word itself then gets its plain meaning */
+  const tries=ref?[...new Set([word,word.replace(/(?<=[a-z]{3})s$/,"")])]:[...new Set([...ctx,phrase,bare,word])];
   /* a capital letter mid-sentence means a name: "Sin" the moon god, not the word sin */
   /* only when words before it say what kind of name ("moon god Sin"); plain "of Abia" keeps the Bible dictionary */
   const asName=mid&&ctx.length>0&&/^[A-ZÀ-Þ]/.test(word);
-  openSheet(phrase,"");
+  openSheet(ref?ref.q:phrase,"");
+  if(ref){
+    const hb=el("div","here");hb.append(el("p","here-q",`Here, “${ref.q}” means`),el("p",null,ref.note));
+    if(ref.who){const b=el("button","chip",`More on ${ref.who} ›`);b.onclick=()=>nav(()=>openWord({word:ref.who,phrase:ref.who}));hb.append(b)}
+    sBody.append(hb);
+    if(!word)return;
+    sBody.append(el("h4",null,`The word “${word}”`));
+  }
   const box=el("div","about");sBody.append(box);
   const ld=el("p","loading","Looking it up…");sBody.append(ld);
-  const done=t=>{ld.remove();$("sTitle").textContent=t};
+  const done=t=>{ld.remove();$("sTitle").textContent=ref?ref.q:t};
   try{ /* 1. our own people, places and things */
     const M=await lkIdx();
     for(const t of tries){
@@ -995,6 +1008,7 @@ async function openWord({word,phrase,ctx=[],mid=false}){
     }
     for(const t of tries){if(asName&&t===word&&!/\s/.test(t))continue;const k=await dictKey(t);if(k&&await renderThing(box,k)){done(box.querySelector("h3").textContent);return}}
   }catch(err){}
+  if(ref&&!navigator.onLine){ld.textContent="The dictionary meaning of this word needs internet.";return}
   if(!navigator.onLine){ld.textContent=`“${phrase}” isn’t in the app’s own articles yet, and looking it up outside the app needs internet.`;return}
   /* 2. outside sources: Wiktionary for ordinary words, Wikipedia for names and things */
   const wiki1=async t=>{try{const d=await webJSON("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t.replace(/ /g,"_")));return d.type==="standard"&&d.extract?d:null}catch(e){return null}};
@@ -1006,14 +1020,14 @@ async function openWord({word,phrase,ctx=[],mid=false}){
       const hit=(q.pages||[]).find(x=>x.title.toLowerCase().includes(last));
       if(hit){const d=await wiki1(hit.key||hit.title);if(d)return d}}catch(e){}}
     return null};
-  const dict=async t=>{try{const d=await webJSON("https://en.wiktionary.org/api/rest_v1/page/definition/"+encodeURIComponent(t));const en=d.en||[];const out=[];for(const x of en)for(const df of x.definitions||[]){const tx=stripHTML(df.definition||"");if(tx)out.push([x.partOfSpeech,tx]);if(out.length>=4)break}
+  const dict=async t=>{try{const d=await webJSON("https://en.wiktionary.org/api/rest_v1/page/definition/"+encodeURIComponent(t));const en=d.en||[];const out=[];for(const x of en)for(const df of x.definitions||[]){const tx=stripHTML(df.definition||"");if(tx&&!/^(symbol|letter|abbreviation|initialism)$/i.test(x.partOfSpeech||""))out.push([x.partOfSpeech,tx]);if(out.length>=4)break}
     /* "plural of stade": look up the base word instead */
     const fo=out.length&&/^(?:plural|alternative (?:form|spelling)|obsolete (?:form|spelling)|archaic (?:form|spelling)|past tense|present participle|third-person singular[^:]*?) of ([A-Za-z' -]+?)\.?$/i.exec(out[0][1]);
     if(fo&&!t.followed){const b=await dict(Object.assign(new String(fo[1].trim()),{followed:1}));if(b)return b}
     return out.length?out:null}catch(e){return null}};
   const lower=/^[a-z]/.test(word);
   let defs=null,wk=null;
-  if(lower){defs=await dict(word)||await dict(word.replace(/e?s$/,""));wk=await wiki(word)}
+  if(lower){defs=await dict(word)||await dict(word.replace(/e?s$/,""));wk=ref&&defs?null:await wiki(word)}
   else{for(const t of tries){wk=await wiki(t);if(wk)break}
     if(!wk&&asName){try{const k=await dictKey(word);if(k&&await renderThing(box,k)){done(box.querySelector("h3").textContent);return}}catch(e){}}
     if(!wk)defs=await dict(word.toLowerCase())}
@@ -1032,6 +1046,7 @@ async function openWord({word,phrase,ctx=[],mid=false}){
     if(u&&/^https:\/\//.test(u)){const lnk=el("a","map","Read the whole Wikipedia article ↗");lnk.href=u;lnk.target="_blank";lnk.rel="noopener";f.append(lnk)}
     f.append(el("p","src","Wikipedia. An outside source, not written for this app, so it doesn’t follow the app’s rule of treating the Bible as true."));
   }
+  if(!defs&&!wk&&ref){ld.remove();return}
   if(!defs&&!wk){ld.textContent=`Nothing found for “${phrase}”.`;const a=el("a","map",`Search the web for “${phrase}” ↗`);a.href="https://duckduckgo.com/?q="+encodeURIComponent(phrase);a.target="_blank";a.rel="noopener";sBody.append(a);return}
   box.replaceChildren(f);done(wk&&!defs?wk.title:phrase);
 }
