@@ -967,7 +967,8 @@ function wordAt(x,y){
   /* the words just before it say what kind of thing it is: "the moon god Sin", "the goddess Anat" */
   const start=t.lastIndexOf(phrase.split(" ")[0],a),before=t.slice(0,start);
   const mid=/[A-Za-z,;:)”’]\s*$/.test(before)&&!/[.!?]["”’)]?\s*$/.test(before);
-  const prev=(before.match(/([A-Za-z-]+\s+){0,2}$/)||[""])[0].trim().split(/\s+/).filter(x=>x&&!PLAIN.has(x.toLowerCase())&&/^[a-z]/.test(x));
+  /* only the describing words right next to the name: "moon god Sin" yes, "course of Abia" no */
+  const prev=[];for(const x of (before.match(/([A-Za-z-]+\s+){0,2}$/)||[""])[0].trim().split(/\s+/).reverse()){if(!x||PLAIN.has(x.toLowerCase())||!/^[a-z]/.test(x))break;prev.unshift(x)}
   const ctx=[];for(let n=prev.length;n>=1;n--)ctx.push(prev.slice(-n).join(" ")+" "+phrase);
   return {word,phrase,ctx,mid};
 }
@@ -980,7 +981,8 @@ async function openWord({word,phrase,ctx=[],mid=false}){
   const bare=phrase.replace(/^(?:The|A|An)\s+/,""); /* "The Sumerian King List" -> "Sumerian King List" */
   const tries=[...new Set([...ctx,phrase,bare,word])];
   /* a capital letter mid-sentence means a name: "Sin" the moon god, not the word sin */
-  const asName=mid&&/^[A-ZÀ-Þ]/.test(word);
+  /* only when words before it say what kind of name ("moon god Sin"); plain "of Abia" keeps the Bible dictionary */
+  const asName=mid&&ctx.length>0&&/^[A-ZÀ-Þ]/.test(word);
   openSheet(phrase,"");
   const box=el("div","about");sBody.append(box);
   const ld=el("p","loading","Looking it up…");sBody.append(ld);
@@ -998,9 +1000,12 @@ async function openWord({word,phrase,ctx=[],mid=false}){
   const wiki1=async t=>{try{const d=await webJSON("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t.replace(/ /g,"_")));return d.type==="standard"&&d.extract?d:null}catch(e){return null}};
   const wiki=async t=>{ /* exact title first, then Wikipedia's own search (the top hit must contain the tapped name) */
     const d=await wiki1(t);if(d)return d;
-    try{const q=await webJSON("https://en.wikipedia.org/w/rest.php/v1/search/page?limit=3&q="+encodeURIComponent(t));
-      const last=t.split(" ").pop().toLowerCase(),hit=(q.pages||[]).find(x=>x.title.toLowerCase().includes(last));
-      return hit?await wiki1(hit.key||hit.title):null}catch(e){return null}};
+    /* search with "Bible" added first, so a name finds the Bible person, not a modern namesake */
+    const last=t.split(" ").pop().toLowerCase();
+    for(const s of [t+" Bible",t]){try{const q=await webJSON("https://en.wikipedia.org/w/rest.php/v1/search/page?limit=3&q="+encodeURIComponent(s));
+      const hit=(q.pages||[]).find(x=>x.title.toLowerCase().includes(last));
+      if(hit){const d=await wiki1(hit.key||hit.title);if(d)return d}}catch(e){}}
+    return null};
   const dict=async t=>{try{const d=await webJSON("https://en.wiktionary.org/api/rest_v1/page/definition/"+encodeURIComponent(t));const en=d.en||[];const out=[];for(const x of en)for(const df of x.definitions||[]){const tx=stripHTML(df.definition||"");if(tx)out.push([x.partOfSpeech,tx]);if(out.length>=4)break}
     /* "plural of stade": look up the base word instead */
     const fo=out.length&&/^(?:plural|alternative (?:form|spelling)|obsolete (?:form|spelling)|archaic (?:form|spelling)|past tense|present participle|third-person singular[^:]*?) of ([A-Za-z' -]+?)\.?$/i.exec(out[0][1]);
