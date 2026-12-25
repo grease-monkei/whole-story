@@ -975,14 +975,17 @@ function wordAt(x,y){
   /* only the describing words right next to the name: "moon god Sin" yes, "course of Abia" no */
   const prev=[];for(const x of (before.match(/([A-Za-z-]+\s+){0,2}$/)||[""])[0].trim().split(/\s+/).reverse()){if(!x||PLAIN.has(x.toLowerCase())||!/^[a-z]/.test(x))break;prev.unshift(x)}
   const ctx=[];for(let n=prev.length;n>=1;n--)ctx.push(prev.slice(-n).join(" ")+" "+phrase);
-  return {word,phrase,ctx,mid};
+  /* the text around it, so an outside lookup can tell which "Sogliano" this passage means */
+  const near=t.slice(Math.max(0,a-400),b+400);
+  return {word,phrase,ctx,mid,near};
 }
 let lkMap=null;
 const normName=x=>x.toLowerCase().replace(/[\s'’-]+/g,"");
 const lkIdx=()=>lkMap||(lkMap=getJSON("data/lk.json").then(M=>{for(const [k,v] of Object.entries(M)){const n=normName(k);if(!(n in M))M[n]=v}return M}).catch(e=>{lkMap=null;throw e}));
 const stripHTML=h=>new DOMParser().parseFromString(h,"text/html").body.textContent.trim();
 async function webJSON(u){const r=await fetch(u,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error(r.status);return r.json()}
-async function openWord({word,phrase,ctx=[],mid=false,ref=null}){
+async function openWord({word,phrase,ctx=[],mid=false,ref=null,near=""}){
+  const from=($("sheet")&&!$("sheet").hidden&&$("sTitle"))?$("sTitle").textContent:""; /* the article this word was tapped in */
   const bare=phrase.replace(/^(?:The|A|An)\s+/,""); /* "The Sumerian King List" -> "Sumerian King List" */
   /* a marked phrase ("his own sons"): who is meant comes from the article; the word itself then gets its plain meaning */
   const tries=ref?[...new Set([word,word.replace(/(?<=[a-z]{3})s$/,"")])]:[...new Set([...ctx,phrase,bare,word])];
@@ -1012,13 +1015,25 @@ async function openWord({word,phrase,ctx=[],mid=false,ref=null}){
   if(!navigator.onLine){ld.textContent=`“${phrase}” isn’t in the app’s own articles yet, and looking it up outside the app needs internet.`;return}
   /* 2. outside sources: Wiktionary for ordinary words, Wikipedia for names and things */
   const wiki1=async t=>{try{const d=await webJSON("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t.replace(/ /g,"_")));return d.type==="standard"&&d.extract?d:null}catch(e){return null}};
-  const wiki=async t=>{ /* exact title first, then Wikipedia's own search (the top hit must contain the tapped name) */
-    const d=await wiki1(t);if(d)return d;
-    /* search with "Bible" added first, so a name finds the Bible person, not a modern namesake */
-    const last=t.split(" ").pop().toLowerCase();
-    for(const s of [t+" Bible",t]){try{const q=await webJSON("https://en.wikipedia.org/w/rest.php/v1/search/page?limit=3&q="+encodeURIComponent(s));
-      const hit=(q.pages||[]).find(x=>x.title.toLowerCase().includes(last));
-      if(hit){const d=await wiki1(hit.key||hit.title);if(d)return d}}catch(e){}}
+  /* which outside article is meant: score each candidate by the words it shares with the passage it was tapped in,
+     and never take a modern namesake (a footballer, a singer) unless the passage itself is about that */
+  const STOP=new Set("about after again against also among another because been before being between both could during each either every first from have having here into itself just later like made many more most much must never only other over same should since some such than that their them then there these they this those through under until upon very were what when where which while whom whose will with within without would your years year known called named became later".split(" "));
+  const own=new Set(phrase.toLowerCase().split(/\W+/));
+  const ctxW=new Set(((near||"")+" "+from).toLowerCase().match(/[a-zà-ɏ]{4,}/g)?.filter(x=>!STOP.has(x)&&!own.has(x)&&!PLAIN.has(x))||[]);
+  const BIB=["bible","biblical","israel","israelite","jewish","judea","judah","hebrew","testament","ancient","temple","jerusalem","christian","church","roman","assyrian","babylonian","egyptian","archaeolog","inscription","king","prophet"];
+  const MODERN=/\b(footballer|soccer|basketball|baseball|hockey|cricketer|rugby|tennis|golfer|athlete|boxer|wrestler|racing driver|cyclist|singer|rapper|songwriter|musician|band|album|song|single|actor|actress|film|television|tv series|sitcom|video game|youtuber|influencer|model|businessman|entrepreneur|company|footballing|football (?:club|director|manager|player)|politician \(born|born (?:19|20)\d\d)/i;
+  const score=x=>{const w=(((x.description||"")+" "+stripHTML(x.excerpt||x.extract||"")).toLowerCase().match(/[a-zà-ɏ]{4,}/g))||[];let n=0;const seen=new Set();
+    for(const v of w){if(seen.has(v))continue;seen.add(v);if(ctxW.has(v))n++;if(BIB.some(b=>v.startsWith(b)))n+=0.5}return n};
+  const modern=x=>MODERN.test((x.description||"")+" "+(x.extract||"").slice(0,200));
+  const fits=x=>!modern(x)||score(x)>=3;
+  const capCtx=[...new Set(((near||"")+" "+from).match(/\b[A-ZÀ-Þ][a-zà-ɏ]{3,}\b/g)||[])].filter(x=>!own.has(x.toLowerCase())&&!PLAIN.has(x.toLowerCase())&&!STOP.has(x.toLowerCase())).slice(0,2);
+  const wiki=async t=>{
+    const d=await wiki1(t);if(d&&fits(d)&&(!near||score(d)>=1||!modern(d)))return d;
+    const last=t.split(" ").pop().toLowerCase(),cand=new Map();
+    for(const s of [capCtx.length?t+" "+capCtx.join(" "):null,t+" Bible",t].filter(Boolean)){try{const q=await webJSON("https://en.wikipedia.org/w/rest.php/v1/search/page?limit=5&q="+encodeURIComponent(s));
+      for(const x of q.pages||[])if(x.title.toLowerCase().includes(last)&&!cand.has(x.key))cand.set(x.key,x)}catch(e){}}
+    const best=[...cand.values()].filter(fits).map(x=>[score(x),x]).filter(([n])=>n>=1).sort((p,q)=>q[0]-p[0])[0];
+    if(best){const d=await wiki1(best[1].key||best[1].title);if(d&&fits(d))return d}
     return null};
   const dict=async t=>{try{const d=await webJSON("https://en.wiktionary.org/api/rest_v1/page/definition/"+encodeURIComponent(t));const en=d.en||[];const out=[];for(const x of en)for(const df of x.definitions||[]){const tx=stripHTML(df.definition||"");if(tx&&!/^(symbol|letter|abbreviation|initialism)$/i.test(x.partOfSpeech||""))out.push([x.partOfSpeech,tx]);if(out.length>=4)break}
     /* "plural of stade": look up the base word instead */
@@ -1047,7 +1062,7 @@ async function openWord({word,phrase,ctx=[],mid=false,ref=null}){
     f.append(el("p","src","Wikipedia. An outside source, not written for this app, so it doesn’t follow the app’s rule of treating the Bible as true."));
   }
   if(!defs&&!wk&&ref){ld.remove();return}
-  if(!defs&&!wk){ld.textContent=`Nothing found for “${phrase}”.`;const a=el("a","map",`Search the web for “${phrase}” ↗`);a.href="https://duckduckgo.com/?q="+encodeURIComponent(phrase);a.target="_blank";a.rel="noopener";sBody.append(a);return}
+  if(!defs&&!wk){ld.textContent=`Nothing found for “${phrase}”.`;const a=el("a","map",`Search the web for “${phrase}” ↗`);a.href="https://duckduckgo.com/?q="+encodeURIComponent([phrase,...capCtx].join(" "));a.target="_blank";a.rel="noopener";sBody.append(a);return}
   box.replaceChildren(f);done(wk&&!defs?wk.title:phrase);
 }
 
