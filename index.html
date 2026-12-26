@@ -950,6 +950,51 @@ document.addEventListener("click",e=>{
   if(e.target.closest("button,summary,input,select,textarea,a,h3,.chips,.src,.back")||String(getSelection()).trim())return;
   const w=wordAt(e.clientX,e.clientY);if(w)nav(()=>openWord(w));
 });
+/* Short references in notes ("(42:24)", "34:25, 26", "Gen. 49:6") become tappable.
+   A bare chapter:verse points to the last book named before it in the same note. */
+const BK_ALIAS={ps:"Psalm",psa:"Psalm",psalms:"Psalm",pss:"Psalm",judg:"Judges",jdg:"Judges",jud:"Judges",phil:"Philippians",php:"Philippians",philem:"Philemon",phm:"Philemon",jn:"John",jno:"John",mt:"Matthew",mk:"Mark",lk:"Luke",lu:"Luke",ezek:"Ezekiel",eze:"Ezekiel",ezk:"Ezekiel",cant:"Song of Songs",solomon:"Song of Songs",eccl:"Ecclesiastes",eccles:"Ecclesiastes",ec:"Ecclesiastes",jas:"James",rev:"Revelation",ac:"Acts",ro:"Romans",ge:"Genesis",gn:"Genesis",ex:"Exodus",le:"Leviticus",nu:"Numbers",de:"Deuteronomy",dt:"Deuteronomy",jos:"Joshua",ru:"Ruth",ne:"Nehemiah",es:"Esther",isa:"Isaiah",jer:"Jeremiah",lam:"Lamentations",da:"Daniel",ho:"Hosea",am:"Amos",ob:"Obadiah",jon:"Jonah",mic:"Micah",na:"Nahum",hab:"Habakkuk",zeph:"Zephaniah",zep:"Zephaniah",hag:"Haggai",zech:"Zechariah",zec:"Zechariah",mal:"Malachi",mat:"Matthew",heb:"Hebrews",tit:"Titus",kgs:"Kings",pt:"Peter",chr:"Chronicles",sam:"Samuel"};
+const BKN=BOOKS.map(([c,n],i)=>({i,num:(n.match(/^[123]/)||[""])[0],rest:n.replace(/^[123] /,"").toLowerCase()}));
+function bookIdx(s){
+  const m=/^([123])?\s?([A-Za-z]+)\.?$/.exec(s.trim());if(!m)return -1;
+  const num=m[1]||"";let r=m[2].toLowerCase();const al=BK_ALIAS[r];if(al)r=al.toLowerCase();
+  if(r.length<2)return -1;
+  const hit=BKN.filter(b=>b.num===num&&b.rest.startsWith(r));
+  if(hit.length===1)return hit[0].i;const ex=hit.find(b=>b.rest===r);return ex?ex.i:-1;
+}
+const REFRE=/(?:\b((?:[123]\s?)?[A-Z][a-z]{1,13}\.?)\s)?(\d{1,3}):(\d{1,3})(?:\s?[-–]\s?(\d{1,3})(?!:))?((?:\s?,\s?\d{1,3}(?:\s?[-–]\s?\d{1,3})?\b(?!:))*)/g;
+function refA(b,c,v,v2,text){const a=document.createElement("a");a.dataset.r=`${b}.${c}.${v}`+(v2&&v2>v?`.${v2}`:"");a.textContent=text;return a}
+function linkShortRefs(root){
+  const items=[];
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode(n){
+    if(n.nodeType===1){
+      if(n.matches("a[data-r]")){items.push(n);return NodeFilter.FILTER_REJECT}
+      if(n.matches("a,button,h3,script,style,.src,input,textarea"))return NodeFilter.FILTER_REJECT;
+      if(n.matches("hr,h4,.sum,.isbe,.cbody,.peek,.hist,details"))items.push("reset");
+      return NodeFilter.FILTER_SKIP}
+    return /\d:\d/.test(n.data)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}});
+  while(tw.nextNode())items.push(tw.currentNode);
+  let b=-1,c=0;
+  for(const it of items){
+    if(it==="reset"){b=-1;c=0;continue}
+    if(it.nodeType===1){const p=it.dataset.r.split(".");b=+p[0];c=+p[1];continue}
+    const t=it.data,frag=document.createDocumentFragment();let last=0,any=false;REFRE.lastIndex=0;let m;
+    while((m=REFRE.exec(t))){
+      let bb=b,pre="",word="";
+      if(m[1]){const k=bookIdx(m[1]);if(k>=0){bb=k;word=m[1]+" "}else pre=m[1]+" "}
+      const ch=+m[2],v=+m[3];
+      if(bb<0||!ch||!v)continue;
+      frag.append(t.slice(last,m.index)+pre);
+      frag.append(refA(bb,ch,v,m[4]?+m[4]:0,t.slice(m.index+pre.length,m.index+m[0].length-(m[5]||"").length)));
+      if(m[5])for(const part of m[5].split(/(\s?,\s?)/)){
+        const q=/^(\d+)(?:\s?[-–]\s?(\d+))?$/.exec(part);
+        frag.append(q?refA(bb,ch,+q[1],q[2]?+q[2]:0,part):part);
+      }
+      last=m.index+m[0].length;b=bb;c=ch;any=true;
+    }
+    if(any){frag.append(t.slice(last));it.replaceWith(frag)}
+  }
+}
+{const mo=new MutationObserver(()=>{linkShortRefs(sBody);mo.takeRecords()});mo.observe(sBody,{childList:true,subtree:true})}
 const PLAIN=new Set("the and but was were are is be been being has had have this that these those then than with from into onto over under about after before also its it's his her their our your they them there here when where which while who whom whose what why how not nor yet so for of to in on at by as an a or if he she we you me my him us one two three some many much more most very such each other only own same both all any few can could would should may might must shall will did does do done made make said says say like just even still well back down up out off again further once".split(" "));
 function wordAt(x,y){
   let n,o;
