@@ -1029,7 +1029,8 @@ async function openWord({word,phrase,ctx=[],mid=false,ref=null,near=""}){
   const capCtx=[...new Set(((near||"")+" "+from).match(/\b[A-ZÀ-Þ][a-zà-ɏ]{3,}\b/g)||[])].filter(x=>!own.has(x.toLowerCase())&&!PLAIN.has(x.toLowerCase())&&!STOP.has(x.toLowerCase())).slice(0,2);
   const wiki=async t=>{
     const d=await wiki1(t);if(d&&fits(d)&&(!near||score(d)>=1||!modern(d)))return d;
-    const last=t.split(" ").pop().toLowerCase(),cand=new Map();
+    /* the name word that must be in the title: "Darius" in "Darius I", never the numeral */
+    const last=(t.split(" ").filter(x=>x.length>2&&!/^[IVXLC]+$/.test(x)).pop()||t).toLowerCase(),cand=new Map();
     for(const s of [capCtx.length?t+" "+capCtx.join(" "):null,t+" Bible",t].filter(Boolean)){try{const q=await webJSON("https://en.wikipedia.org/w/rest.php/v1/search/page?limit=5&q="+encodeURIComponent(s));
       for(const x of q.pages||[])if(x.title.toLowerCase().includes(last)&&!cand.has(x.key))cand.set(x.key,x)}catch(e){}}
     const best=[...cand.values()].filter(fits).map(x=>[score(x),x]).filter(([n])=>n>=1).sort((p,q)=>q[0]-p[0])[0];
