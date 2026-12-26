@@ -846,6 +846,19 @@ function famLine(label,list){
   return p;
 }
 function eastonBlock(d){const s=el("div","sum");s.innerHTML=d.e.join("<hr>");return [s,el("p","src","Easton’s Bible Dictionary (1897)")]}
+/* A dictionary headword can cover several people ("Simeon": Jacob's son, the old man in the temple...).
+   Put the one whose verses match this person first, and fold the rest away. */
+function eastonFor(d,r){
+  if(d.e.length<2||!r.v)return eastonBlock(d);
+  const vs=new Set(r.v.split(" ")),chs=new Set([...vs].map(x=>x.split(".").slice(0,2).join(".")));
+  const sc=d.e.map(h=>{let n=0;for(const m of h.matchAll(/data-r="(\d+)\.(\d+)\.(\d+)/g)){const c=m[1]+"."+m[2];if(vs.has(c+"."+m[3]))n+=3;else if(chs.has(c))n+=2}return n});
+  const best=Math.max(...sc);if(!best)return eastonBlock(d);
+  const meaning=d.e.filter((h,i)=>!sc[i]&&i===0&&!/data-r=/.test(h)&&h.replace(/<[^>]+>/g,"").length<80);
+  const mine=d.e.filter((h,i)=>sc[i]===best),rest=d.e.filter((h,i)=>sc[i]!==best&&!meaning.includes(h));
+  const s=el("div","sum");s.innerHTML=[...meaning,...mine].join("");const out=[s];
+  if(rest.length){const det=el("details");det.append(el("summary",null,`Others named ${r.n} (${rest.length})`));const x=el("div","sum");x.innerHTML=rest.join("<hr>");det.append(x);out.push(det)}
+  out.push(el("p","src","Easton’s Bible Dictionary (1897)"));return out;
+}
 function isbeBlock(d,open){
   const det=el("details"),sm=el("summary",null,`Full encyclopedia article: ${d.t}`);det.append(sm);
   const fill=()=>{if(det.dataset.done)return;det.dataset.done=1;const x=el("div","isbe");x.innerHTML=d.i.join("<hr>");det.append(x,el("p","src","International Standard Bible Encyclopedia (1915). One article can cover everyone or everywhere with this name."))};
@@ -870,7 +883,7 @@ async function renderEnt(box,id){
   if(r.h){const s=el("div","sum hist");s.innerHTML=r.h;f.append(el("h4",null,"In its time"),s,el("p","src","History and setting, written for this app in 2026 from modern scholarship and archaeology."))}
   if(r.s){if(r.h)f.append(el("h4",null,"Bible dictionary"));const s=el("div","sum");s.innerHTML=r.s;f.append(s,el("p","src","Easton’s Bible Dictionary (1897)"))}
   if(r.v){const vs=r.v.split(" "),w=el("div","ask"),b=el("button","primary",`Every verse that mentions ${r.n} (${vs.length.toLocaleString()}) ›`);b.onclick=()=>nav(()=>entVerses(r,vs));w.append(b);f.append(w)}
-  if(r.d){const d=(await dictChunk(r.d).catch(()=>({})))[r.d];if(d){if(!r.s&&d.e)f.append(...eastonBlock(d));if(d.i)f.append(isbeBlock(d,false))}}
+  if(r.d){const d=(await dictChunk(r.d).catch(()=>({})))[r.d];if(d){if(!r.s&&d.e)f.append(...eastonFor(d,r));if(d.i)f.append(isbeBlock(d,false))}}
   if(!box.isConnected)return null;
   box.replaceChildren(f);if(box.nextSibling)box.after(el("hr"));
   return r;
