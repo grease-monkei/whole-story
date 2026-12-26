@@ -1009,7 +1009,10 @@ async function openWord({word,phrase,ctx=[],mid=false,ref=null,near=""}){
       const hit=M[t]||M[t.replace(/s$/,"")]||M[normName(t)];
       if(hit){if(hit.startsWith("k:")){if(await renderThing(box,hit.slice(2))){done(box.querySelector("h3").textContent);return}}else{const r=await renderEnt(box,hit);if(r){done(r.n);return}}}
     }
-    for(const t of tries){if(asName&&t===word&&!/\s/.test(t))continue;const k=await dictKey(t);if(k&&await renderThing(box,k)){done(box.querySelector("h3").textContent);return}}
+    for(const t of tries){const k=await dictKey(t);if(!k)continue;
+      /* "moon god Sin": a name, so skip the plain word "sin", but keep the app's own notes on names (nb) */
+      if(asName&&t===word&&!/\s/.test(t)&&!((await dictChunk(k))[k]||{}).nb)continue;
+      if(await renderThing(box,k)){done(box.querySelector("h3").textContent);return}}
   }catch(err){}
   if(ref&&!navigator.onLine){ld.textContent="The dictionary meaning of this word needs internet.";return}
   if(!navigator.onLine){ld.textContent=`“${phrase}” isn’t in the app’s own articles yet, and looking it up outside the app needs internet.`;return}
