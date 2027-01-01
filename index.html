@@ -135,6 +135,17 @@ body.lock{overflow:hidden}
 .cgrid button{min-height:44px;padding:0;font-size:1rem}
 .cgrid button.on{background:var(--lapis);color:#fff;border-color:var(--lapis)}
 #rTitle.pick{cursor:pointer}
+.vact{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.vact button{min-height:40px;padding:6px 12px}.vact button.on{background:var(--gold-soft);border-color:var(--gold)}
+.notebox{margin:0 0 14px}.notebox textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);margin-bottom:6px}
+.rtext .v.hl{background:color-mix(in srgb,var(--gold) 22%,transparent);border-radius:4px;box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
+.mynote{display:block;font-size:.85em;color:var(--muted);font-style:italic;margin:4px 0 0}
+#rFs{font-weight:700;min-width:44px}
+#q{flex-basis:100%}
+.epct{display:flex;align-items:center;gap:10px;margin:2px 0 14px}.ebar{flex:1;max-width:220px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.ebar i{display:block;height:100%;background:var(--gold);border-radius:3px}.etx{font-size:.85rem;color:var(--muted)}
+#eras a small{opacity:.75}
+button.mine{display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px 12px}button.mine span{display:block;color:var(--muted);font-size:.9rem;margin-top:2px}
+.intro .more{display:none}.intro.open .more{display:block}.intro .how{background:none;border:0;padding:0;color:var(--lapis);font:inherit;cursor:pointer;margin:0 0 12px}
+.intro{padding-top:20px!important}
 @media (max-width:480px){#rPos{display:none}}
 .eras{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}
 .eras a.on{background:var(--lapis);color:#fff;border-color:var(--lapis)}
@@ -254,9 +265,9 @@ footer li{margin:0 0 4px}
   <section class="intro">
     <h2>From creation to new creation</h2>
     <p>Read the Bible in the order its story happens. At each event, you’ll find the main account first, then every other passage that tells, sings, or explains the same moment.</p>
-    <p>Tap a passage to read it right here, in the King James, Berean Standard, World English or American Standard Version. While reading, tap a name or thing (Bethel, Ahab, the ephod) to learn who or what it was, press and hold any word to see the Hebrew or Greek behind it and every verse that uses it, highlight a few words to find them across the whole Bible, or tap a verse number for commentary from Matthew Henry, Jamieson-Fausset-Brown, Barnes, Clarke, Wesley and others. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
+    <button class="how" onclick="this.closest('.intro').classList.toggle('open')">How it works ›</button><p class="more">Tap a passage to read it right here, in the King James, Berean Standard, World English or American Standard Version. While reading, tap a name or thing (Bethel, Ahab, the ephod) to learn who or what it was, press and hold any word to see the Hebrew or Greek behind it and every verse that uses it, highlight a few words to find them across the whole Bible, or tap a verse number for commentary from Matthew Henry, Jamieson-Fausset-Brown, Barnes, Clarke, Wesley and others. Passages repeat on purpose, so you’ll meet some of them again in their own place.</p>
     <div class="tools">
-      <button class="primary" id="cont">Continue reading</button><button id="books">📖 Read a book</button>
+      <button class="primary" id="cont">Continue reading</button><button id="books">📖 Read a book</button><button id="mine">★ My notes</button>
       <input type="search" id="q" placeholder="Find an event, or search every verse" aria-label="Find an event, or search every verse"><button id="qGo" class="primary qgo" hidden></button>
     </div>
     <p class="offline" id="off" aria-live="polite"></p>
@@ -275,7 +286,7 @@ footer li{margin:0 0 4px}
   </div>
   <div class="rscroll" id="rScroll"><div class="rwrap">
     <p class="hint" id="rHint"></p>
-    <div class="rtools"><button id="rPlay" aria-pressed="false">▶ Listen</button><select id="rVoice" aria-label="Reading voice"></select><select id="rRate" aria-label="Reading speed"><option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select><button id="rExplain">Explain this chapter</button><select id="rVer" aria-label="Translation"><option value="kjv">KJV · King James</option><option value="bsb">BSB · Berean Standard</option><option value="web">WEB · World English</option><option value="asv">ASV · American Standard</option></select><a id="rExt" target="_blank" rel="noopener"></a></div>
+    <div class="rtools"><button id="rFs" aria-label="Text size">Aa</button><button id="rPlay" aria-pressed="false">▶ Listen</button><select id="rVoice" aria-label="Reading voice"></select><select id="rRate" aria-label="Reading speed"><option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select><button id="rExplain">Explain this chapter</button><select id="rVer" aria-label="Translation"><option value="kjv">KJV · King James</option><option value="bsb">BSB · Berean Standard</option><option value="web">WEB · World English</option><option value="asv">ASV · American Standard</option></select><a id="rExt" target="_blank" rel="noopener"></a></div>
     <div id="rText" class="rtext"></div>
     <div class="kread"><button id="rKeep" class="primary" hidden></button></div>
     <div class="rnav"><button id="rPrev">‹ Previous</button><span id="rPos"></span><button id="rNext">Next ›</button></div>
@@ -1236,6 +1247,7 @@ function comSection(h){const d=el("div","cbody");d.innerHTML=h;return d}
 async function mhVerse(v){
   const r=cur.parsed,c=r.segs[cur.i].c,info=await comInfo(st.com);
   openSheet(`${info.s==="Henry"?"Matthew Henry":info.n} · ${vRef(v)}`,info.id==="mhcc"?MH_NOTE:info.note+" Public domain.");
+  sBody.append(verseActions(v));
   sBody.append(await comPicker(()=>mhVerse(v)));
   {const L=await evHere(r.book,c,v,v);if(L.length)sBody.append(evCards(L))}
   const ld=el("p","loading","Loading the commentary…");sBody.append(ld);
@@ -1438,6 +1450,71 @@ new MutationObserver(()=>$("rTitle").classList.toggle("pick",!!(cur&&!cur.key)))
   if(k<0&&m){const n=BOOKS.findIndex(b=>b[1].toLowerCase()===m[1].toLowerCase());k=n}
   if(k<0||+m[2]>NCH[k]){go.hidden=true;return}
   const book=BOOKS[k][1],c=+m[2],v=m[3]?+m[3]:0;go.textContent=`Open ${book} ${c}${v?":"+v:""} ›`;go.hidden=false;$("none").hidden=true;go.onclick=()=>openFree(book,c,v||undefined)})}
+
+/* ---------- Round 2: your highlights and notes, copy and share, text size, phone Back, home tidy, day streak ---------- */
+const MK="ws-marks";
+const marks=()=>{try{return JSON.parse(localStorage.getItem(MK)||"{}")}catch(e){return {}}};
+const setMarks=m=>{try{localStorage.setItem(MK,JSON.stringify(m))}catch(e){}};
+const mkKey=v=>`${cur.parsed.book} ${cur.parsed.segs[cur.i].c}:${v}`;
+function applyMarks(){
+  if(!cur)return;const m=marks();
+  rText.querySelectorAll(".v").forEach(p=>{const x=m[mkKey(+p.dataset.v)];p.classList.toggle("hl",!!(x&&x.h));
+    let n=p.querySelector(".mynote");if(x&&x.n){if(!n){n=el("span","mynote");p.append(n)}n.textContent="✎ "+x.n}else if(n)n.remove()});
+}
+new MutationObserver(()=>{if(rText.querySelector(".v")&&!rText.dataset.mk){rText.dataset.mk=1;applyMarks();delete rText.dataset.mk}}).observe(rText,{childList:true});
+function verseActions(v){
+  const k=mkKey(v),row=el("div","vact"),m=marks(),x=m[k]||{};
+  const hb=el("button",x.h?"on":null,x.h?"★ Highlighted":"☆ Highlight");
+  hb.onclick=()=>{const m=marks(),y=m[k]||{};y.h=!y.h;y.t=Date.now();if(!y.h&&!y.n)delete m[k];else m[k]=y;setMarks(m);applyMarks();hb.textContent=y.h?"★ Highlighted":"☆ Highlight";hb.classList.toggle("on",!!y.h)};
+  const nb=el("button",null,x.n?"✎ Edit note":"✎ Note");
+  const box=el("div","notebox");box.hidden=true;const ta=document.createElement("textarea");ta.rows=3;ta.placeholder="Your note on "+k;ta.value=x.n||"";
+  const sv=el("button","primary","Save note");box.append(ta,sv);
+  nb.onclick=()=>{box.hidden=!box.hidden;if(!box.hidden)ta.focus()};
+  sv.onclick=()=>{const m=marks(),y=m[k]||{};y.n=ta.value.trim();y.t=Date.now();if(!y.h&&!y.n)delete m[k];else m[k]=y;setMarks(m);applyMarks();box.hidden=true;nb.textContent=y.n?"✎ Edit note":"✎ Note"};
+  const txt=()=>`“${verseText(v).replace(/[¶\[\]]/g,"").trim()}” ${k} (${st.ver.toUpperCase()})`;
+  const cb=el("button",null,"Copy");cb.onclick=async()=>{try{await navigator.clipboard.writeText(txt());cb.textContent="Copied ✓"}catch(e){cb.textContent="Couldn’t copy"}};
+  row.append(hb,nb,cb);
+  if(navigator.share){const sb=el("button",null,"Share");sb.onclick=()=>navigator.share({text:txt()}).catch(()=>{});row.append(sb)}
+  const w=el("div");w.append(row,box);return w;
+}
+/* My notes and highlights, from the home page */
+function openMine(){
+  openSheet("My highlights and notes","Saved on this phone only.");
+  const m=marks(),L=Object.entries(m).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
+  if(!L.length){sBody.append(el("p",null,"Nothing yet. While reading, tap a verse number, then Highlight or Note."));return}
+  for(const [k,x] of L){const mm=/^(.+) (\d+):(\d+)$/.exec(k);if(!mm)continue;
+    const b=el("button","mine");b.append(el("b",null,(x.h?"★ ":"")+k));if(x.n)b.append(el("span",null,x.n));
+    b.onclick=()=>{closeSheet();openFree(mm[1],+mm[2],+mm[3])};sBody.append(b)}
+}
+$("mine").onclick=openMine;
+/* Text size */
+const FS=[1,1.12,1.25,1.4,.9];
+function applyFs(){let i=0;try{i=+localStorage.getItem("ws-fs")||0}catch(e){}rText.style.fontSize=FS[i%FS.length]+"em";$("rFs").setAttribute("aria-label","Text size "+Math.round(FS[i%FS.length]*100)+"%")}
+$("rFs").onclick=()=>{let i=0;try{i=+localStorage.getItem("ws-fs")||0}catch(e){}i=(i+1)%FS.length;try{localStorage.setItem("ws-fs",i)}catch(e){}applyFs()};applyFs();
+/* Phone Back button / swipe: close the note, then the chapter, instead of leaving the app */
+{let guard=false;const open=()=>!sheet.hidden||!reader.hidden;
+ const arm=()=>{if(open()&&!guard){history.pushState({ws:1},"");guard=true}};
+ new MutationObserver(arm).observe(sheet,{attributes:true,attributeFilter:["hidden"]});
+ new MutationObserver(arm).observe(reader,{attributes:true,attributeFilter:["hidden"]});
+ addEventListener("popstate",()=>{guard=false;
+   if(!sheet.hidden){const b=sBody.querySelector(":scope > .back");if(b)b.click();else closeSheet()}
+   else if(!reader.hidden)closeReader();
+   arm()})}
+/* Home: Continue says where you are; days in a row */
+function contLabel(){
+  let pl=null;try{pl=JSON.parse(localStorage.getItem(PLACE)||"null")}catch(e){}
+  const all=rows();let row=st.last&&!st.read[st.last]&&all.find(x=>x.dataset.key===st.last);if(!row)row=all.find(x=>!st.read[x.dataset.key]);
+  const r=row&&row.querySelector(".ref");contClone.textContent=r?`Continue: ${r.textContent.trim()}`:"Continue reading";
+}
+/* each part of the story shows how much of it is read */
+function eraPct(){document.querySelectorAll("section.era").forEach(sec=>{
+  const all=sec.querySelectorAll(".p").length,n=sec.querySelectorAll(".p.read").length,pc=all?Math.round(n/all*100):0;
+  let b=sec.querySelector(".epct");if(!b){b=el("div","epct");b.append(el("span","ebar"),el("span","etx"));b.firstChild.append(el("i"));sec.querySelector(".span").after(b)}
+  b.querySelector("i").style.width=pc+"%";b.querySelector(".etx").textContent=pc===100?"All read ✓":`${pc}% read`;
+  const chip=document.querySelector(`#eras a[href="#${sec.id}"]`);if(chip){let t=chip.querySelector("small");if(!t){t=el("small");chip.append(t)}t.textContent=pc?` ${pc}%`:""}})}
+{const _s=save;save=function(){_s();setTimeout(()=>{eraPct();contLabel()},0)}}
+eraPct();setTimeout(contLabel,0);
+
 }
 
 /* ---------- Offline: save every file on this device ---------- */
